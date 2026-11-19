@@ -13,10 +13,11 @@ Non-interactive verbs (used by contributors, CI and agents):
     steam       Stage and upload the Steam Workshop item
     all         github, then nexus, then steam
 
-Run without a verb on an interactive terminal to get the channel picker. Without a
-TTY the help is printed and the exit code is 2, so scripts and CI never block on a
-prompt. The menu is a thin layer over the verbs above: every step it takes is shown
-as the equivalent non-interactive command.
+Run without a verb on an interactive terminal to get the channel picker: arrow keys move,
+space toggles, ``a`` toggles all, enter confirms, ``q`` cancels (it falls back to typed
+letters when the terminal cannot host it). Without a TTY the help is printed and the exit
+code is 2, so scripts and CI never block on a prompt. The menu is a thin layer over the
+verbs above: every step it takes is shown as the equivalent non-interactive command.
 
 Examples:
     python3 scripts/release_cli.py status
@@ -60,11 +61,13 @@ from lib.release_build import (  # noqa: E402
     build_mcp_zip,
     build_mod_zip,
 )
+from lib import style  # noqa: E402
+from lib.tui_select import select_many  # noqa: E402
 
 CHANNELS = ("github", "nexus", "steam")
 CHANNEL_LABELS = {"github": "GitHub", "nexus": "Nexus", "steam": "Steam"}
 VERBS = ("status", "preflight", "build") + CHANNELS + ("all",)
-LEVEL_MARKS = {"ok": "ok  ", "warn": "WARN", "fail": "FAIL"}
+MIN_PYTHON = (3, 10)
 
 
 @dataclass(frozen=True)
@@ -102,13 +105,42 @@ def _resolve_version(cli_value: str) -> str:
     if version:
         return version
     version = _read_manifest_version()
-    print(f"Version from KitLib.json: {version}")
+    print(style.hint(f"Version from KitLib.json: {version}"))
     return version
 
 
 def _tag_exists(version: str) -> bool:
     proc = _git("rev-parse", "--verify", "--quiet", f"refs/tags/v{version}")
     return proc.returncode == 0
+
+
+def _origin_url() -> str:
+    proc = _git("remote", "get-url", "origin")
+    if proc.returncode != 0:
+        return "(no origin remote)"
+    url = proc.stdout.strip()
+    if "@" in url and "://" in url:
+        scheme, _, rest = url.partition("://")
+        url = f"{scheme}://{rest.split('@', 1)[1]}"
+    return url or "(empty origin url)"
+
+
+def _remote_tag_state(version: str) -> bool | None:
+    """True when origin already has the tag, False when it does not, None when unknown."""
+    try:
+        proc = subprocess.run(
+            ["git", "ls-remote", "--tags", "origin", f"refs/tags/v{version}"],
+            cwd=_REPO,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    return bool(proc.stdout.strip())
 
 
 def _changelog_has_section(path: Path, version: str) -> bool:
@@ -209,12 +241,28 @@ def collect_checks(
     else:
         checks.append(Check("ok", "assets", "release assets present"))
 
+    checks.append(_python_check())
+
     level, detail = _dotnet_status()
     checks.append(Check(level, "dotnet", detail))
 
     if "github" in channels:
         authenticated, detail = _gh_status()
         checks.append(Check("ok" if authenticated else "fail", "gh", detail))
+        remote = _remote_tag_state(version)
+        origin = _origin_url()
+        if remote is True:
+            checks.append(Check("ok", "tag remote", f"origin {origin} has v{version}"))
+        elif remote is False:
+            checks.append(
+                Check(
+                    "fail",
+                    "tag remote",
+                    (f"origin {origin} has no v{version} — run: git push origin v{version}; " "if origin is the old STS2-DevMode URL, set-url it to WRXinYue/STS2-KitLib first"),
+                )
+            )
+        else:
+            checks.append(Check("warn", "tag remote", f"could not verify against origin {origin} (offline?)"))
 
     if "nexus" in channels:
         if os.environ.get("NEXUS_API_KEY", "").strip():
@@ -239,10 +287,30 @@ def collect_checks(
     return checks
 
 
+def _python_check() -> Check:
+    info = sys.version_info
+    version = f"{info.major}.{info.minor}.{info.micro}"
+    if info >= MIN_PYTHON:
+        return Check("ok", "python", version)
+    return Check(
+        "warn",
+        "python",
+        f"{version} is older than the repo's >=3.10 — prefer python3.14 or `uv run python`",
+    )
+
+
+def _mark(level: str) -> str:
+    return {
+        "ok": style.ok("ok  "),
+        "warn": style.warn("WARN"),
+        "fail": style.fail("FAIL"),
+    }[level]
+
+
 def render_checks(checks: list[Check]) -> None:
     width = max(len(check.name) for check in checks)
     for check in checks:
-        mark = LEVEL_MARKS[check.level]
+        mark = _mark(check.level)
         print(f"  [{mark}] {check.name:<{width}}  {check.detail}")
 
 
@@ -250,6 +318,12 @@ def summarize(checks: list[Check]) -> tuple[int, int]:
     fails = sum(1 for check in checks if check.level == "fail")
     warns = sum(1 for check in checks if check.level == "warn")
     return fails, warns
+
+
+def summary(fails: int, warns: int) -> str:
+    blockers = style.fail(f"{fails}") if fails else style.ok("0")
+    warnings = style.warn(f"{warns}") if warns else style.ok("0")
+    return f"{blockers} blocker(s), {warnings} warning(s)"
 
 
 # ---------------------------------------------------------------------------
@@ -260,12 +334,10 @@ def summarize(checks: list[Check]) -> tuple[int, int]:
 def run_build(*, with_mcp: bool, rid: str, version: str, dry_run: bool) -> int:
     zip_path = mod_zip_path(_REPO, version)
     if dry_run:
-        print(f"$ python3 scripts/package_bundle.py --zip-all -c Release  ->  {zip_path.name}")
+        print(style.command(f"$ python3 scripts/package_bundle.py --zip-all -c Release  ->  {zip_path.name}"))
         if with_mcp:
-            print(f"$ dotnet publish tools/KitLib.Mcp/KitLib.Mcp.csproj -r {rid} (self-contained)")
-            print("  (dry run: not executed)")
-        else:
-            print("  (dry run: not executed)")
+            print(style.command(f"$ dotnet publish tools/KitLib.Mcp/KitLib.Mcp.csproj -r {rid} (self-contained)"))
+        print(style.hint("  (dry run: not executed)"))
         return 0
     try:
         build_mod_zip(_REPO, version)
@@ -327,9 +399,9 @@ def run_steam(
 
 
 def _run(cmd: list[str], *, display: str, dry_run: bool) -> int:
-    print(f"$ {display}", flush=True)
+    print(style.command(f"$ {display}"), flush=True)
     if dry_run:
-        print("  (dry run: not executed)")
+        print(style.hint("  (dry run: not executed)"))
         return 0
     return subprocess.run(cmd, cwd=_REPO, check=False).returncode
 
@@ -355,11 +427,11 @@ def run_channel(channel: str, args: argparse.Namespace, version: str, *, steam_o
 
 def run_all(args: argparse.Namespace, version: str) -> int:
     for channel in CHANNELS:
-        print(f"\n── {CHANNEL_LABELS[channel]} ──")
+        print("\n" + style.heading(f"── {CHANNEL_LABELS[channel]} ──"))
         # `all` mirrors the old upload-all: a missing Steam uploader only warns.
         rc = run_channel(channel, args, version, steam_optional=True)
         if rc != 0:
-            print(f"{CHANNEL_LABELS[channel]} failed (exit {rc}); stopping.", file=sys.stderr)
+            print(style.fail(f"{CHANNEL_LABELS[channel]} failed (exit {rc}); stopping."), file=sys.stderr)
             return rc
     return 0
 
@@ -383,6 +455,12 @@ def _ask_yes_no(prompt: str, *, default: bool) -> bool:
 
 
 def _ask_channels() -> list[str]:
+    options = [(channel, CHANNEL_LABELS[channel]) for channel in CHANNELS]
+    picked = select_many("Channels", options)
+    if picked is not None:
+        return picked
+
+    # Fallback for non-TTY shells, TERM=dumb and unsupported terminals: typed letters.
     keys = {"g": "github", "n": "nexus", "s": "steam"}
     while True:
         raw = input("Channels — [g]ithub [n]exus [s]team [a]ll (e.g. 'gns', empty = cancel): ")
@@ -414,7 +492,7 @@ def _equivalent_command(channel: str, version: str, args: argparse.Namespace) ->
 
 def interactive_menu(args: argparse.Namespace, version: str) -> int:
     rid = tools_rid(args.tools_rid)
-    print(f"KitLib release helper — v{version}\n")
+    print(style.heading(f"KitLib release helper — v{version}") + "\n")
 
     try:
         while True:
@@ -429,7 +507,7 @@ def interactive_menu(args: argparse.Namespace, version: str) -> int:
             if not blockers:
                 break
 
-            print("\nBlocked for the selected channels (see FAIL lines above).")
+            print("\n" + style.warn("Blocked for the selected channels (see FAIL lines above)."))
             if not _ask_yes_no("Pick different channels?", default=False):
                 return 1
 
@@ -437,9 +515,9 @@ def interactive_menu(args: argparse.Namespace, version: str) -> int:
         if dry_run:
             args.dry_run = True
 
-        print(f"\nPlan: v{version} -> {', '.join(CHANNEL_LABELS[channel] for channel in channels)}")
+        print("\n" + style.heading("Plan:") + f" v{version} -> {', '.join(CHANNEL_LABELS[channel] for channel in channels)}")
         for channel in channels:
-            print(f"  $ {_equivalent_command(channel, version, args)}")
+            print("  " + style.command(f"$ {_equivalent_command(channel, version, args)}"))
 
         if not args.yes and not _ask_yes_no("Proceed?", default=False):
             print("Cancelled.")
@@ -449,13 +527,13 @@ def interactive_menu(args: argparse.Namespace, version: str) -> int:
         return 130
 
     for channel in channels:
-        print(f"\n── {CHANNEL_LABELS[channel]} ──")
+        print("\n" + style.heading(f"── {CHANNEL_LABELS[channel]} ──"))
         rc = run_channel(channel, args, version)
         if rc != 0:
-            print(f"\n{CHANNEL_LABELS[channel]} failed (exit {rc}); stopping.", file=sys.stderr)
+            print("\n" + style.fail(f"{CHANNEL_LABELS[channel]} failed (exit {rc}); stopping."), file=sys.stderr)
             return rc
 
-    print("\nDone.")
+    print("\n" + style.ok("Done."))
     return 0
 
 
@@ -490,6 +568,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="preflight only: comma-separated channels to check (default: all)",
     )
     ap.add_argument("--dry-run", action="store_true", help="print the commands without running them")
+    ap.add_argument(
+        "--color",
+        choices=("auto", "always", "never"),
+        default="auto",
+        help="ANSI colors: auto (TTY only, honours NO_COLOR), always, never",
+    )
     ap.add_argument("--yes", "-y", action="store_true", help="menu only: skip the confirmation prompt")
     ap.add_argument("--with-mcp", action="store_true", help="legacy: also build/attach the KitLib.Mcp stdio proxy")
     ap.add_argument("--tools-rid", default="", help="runtime ID for the legacy MCP proxy")
@@ -536,6 +620,12 @@ def main(argv: list[str] | None = None) -> int:
     load_release_config(_REPO)
     parser = build_parser()
     args = parser.parse_args(argv)
+    style.configure(args.color)
+    if sys.version_info < MIN_PYTHON:
+        print(
+            style.warn(f"Warning: Python {sys.version.split()[0]} is older than the repo's >=3.10; " "prefer python3.14 or `uv run python`."),
+            file=sys.stderr,
+        )
 
     if args.verb is None and not (sys.stdin.isatty() and sys.stdout.isatty()):
         parser.print_help()
@@ -548,20 +638,20 @@ def main(argv: list[str] | None = None) -> int:
         return interactive_menu(args, version)
 
     if args.verb == "status":
-        print(f"KitLib release status — v{version}\n")
+        print(style.heading(f"KitLib release status — v{version}") + "\n")
         checks = collect_checks(CHANNELS, version, with_mcp=args.with_mcp, rid=rid)
         render_checks(checks)
         fails, warns = summarize(checks)
-        print(f"\n{fails} blocker(s), {warns} warning(s)")
+        print(f"\n{summary(fails, warns)}")
         return 0
 
     if args.verb == "preflight":
         channels = parse_channels(args.channels)
-        print(f"Preflight for v{version} — {', '.join(CHANNEL_LABELS[channel] for channel in channels)}\n")
+        print(style.heading(f"Preflight for v{version} — {', '.join(CHANNEL_LABELS[channel] for channel in channels)}") + "\n")
         checks = collect_checks(channels, version, with_mcp=args.with_mcp, rid=rid)
         render_checks(checks)
         fails, warns = summarize(checks)
-        print(f"\nPreflight: {fails} blocker(s), {warns} warning(s)")
+        print(f"\nPreflight: {summary(fails, warns)}")
         return 1 if fails else 0
 
     if args.verb == "build":

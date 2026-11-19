@@ -30,6 +30,17 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+
+def _write_text_lf(path: Path, text: str) -> None:
+    """Write UTF-8 text with LF endings.
+
+    ``Path.write_text(..., newline=...)`` only exists on Python 3.10+, and the release
+    scripts must also run on the older ``python3`` some machines ship.
+    """
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
+
 _SCRIPT_DIR = Path(__file__).resolve().parent
 _REPO = _SCRIPT_DIR.parent
 if str(_SCRIPT_DIR) not in sys.path:
@@ -154,7 +165,7 @@ def _stage_variant(compat: str, profile: str, *, configuration: str) -> None:
     shutil.copytree(src_variant, variant_dir, dirs_exist_ok=True)
     _stage_satellites(modules_dst, compat)
 
-    (variant_dir / COMPAT_MARKER).write_text(compat + "\n", encoding="utf-8", newline="\n")
+    _write_text_lf(variant_dir / COMPAT_MARKER, compat + "\n")
     print(f"[bundle] Staged variant {compat} ({profile})")
 
 
