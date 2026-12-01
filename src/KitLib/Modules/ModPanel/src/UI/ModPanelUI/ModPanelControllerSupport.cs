@@ -30,6 +30,10 @@ public partial class ModPanelControllerSupport : Node {
     private Control? _settingsContentRoot;
     private bool _lastUsingController;
     private bool _tabHotkeysEnabled;
+#if DEBUG
+    private int _previewStyleRevision;
+    internal Action? RefreshPreviewStyles { get; set; }
+#endif
 
     public void Configure(ModPanelPageTabChrome pageTabChrome, Control hintsRow) {
         _pageTabChrome = pageTabChrome;
@@ -99,6 +103,15 @@ public partial class ModPanelControllerSupport : Node {
     }
 
     public override void _Process(double delta) {
+#if DEBUG
+        if (_submenu?.IsVisibleInTree() == true) {
+            var revision = ModPanelPreview.Current.Poll();
+            if (_previewStyleRevision != revision) {
+                _previewStyleRevision = revision;
+                RefreshPreviewStyles?.Invoke();
+            }
+        }
+#endif
         var usingController = Sts2InputCompat.IsUsingController(NControllerManager.Instance);
         if (usingController != _lastUsingController) {
             _lastUsingController = usingController;
@@ -256,6 +269,9 @@ public partial class ModPanelControllerSupport : Node {
             }
         }
         var next = Mathf.Clamp(idx + delta, 0, _sidebarRows.Count - 1);
+#if DEBUG
+        next = ModPanelPreview.Current.ResolveNextSidebarIndex(idx, delta, _sidebarRows.Count, next);
+#endif
         if (next == idx)
             return false;
         var target = _sidebarRows[next];

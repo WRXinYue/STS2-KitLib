@@ -48,6 +48,10 @@ public partial class ModPanelSubmenu : NSubmenu {
 
     public override void OnSubmenuOpened() {
         base.OnSubmenuOpened();
+#if DEBUG
+        if (!_uiBuilt)
+            ModPanelPreview.Current.Poll(force: true);
+#endif
         ThemeManager.OnThemeChanged += OnKitLibThemeChanged;
         RitsuModSettingsEmbedHost.Ensure();
         if (!_uiBuilt) {

@@ -69,9 +69,21 @@ public static partial class ModPanelUI {
             bottomColor = dimLine;
             bottomBorderW = ModPanelUiMetrics.SidebarModListBottomBorderWidth;
         }
+#if DEBUG
+        var preview = ModPanelPreview.Current;
+        if (selected && preview.SelectedBackground is { } previewBackground) {
+            if (pressed)
+                previewBackground.A *= 0.75f;
+            modGroupBg = previewBackground;
+        }
+#endif
         box.BgColor = modGroupBg;
         if (selected) {
+#if DEBUG
+            box.BorderColor = preview.SelectedAccent ?? ModPanelUiPalette.SidebarModActiveAccent;
+#else
             box.BorderColor = ModPanelUiPalette.SidebarModActiveAccent;
+#endif
             box.BorderWidthLeft = (int)ModPanelUiMetrics.SidebarModAccentBarWidth;
             box.BorderWidthTop = 0;
             box.BorderWidthRight = 0;

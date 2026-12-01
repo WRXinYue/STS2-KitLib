@@ -72,7 +72,7 @@ LAUNCH_MP_CLIENT_ID ?= 1001
         extract-touchpoints check-api verify verify-sts2-refs capture-sts2-ref \
         build-stable build-beta build-profiles build-all-variants bundle sync-bundle \
         launch sync-launch sync-full-launch launch-mp launch-mp-host launch-mp-join sync-launch-mp dev-session push-android push-android-wsdx233 compile-tools build-tools deploy-tools sync-tools zip-mcp \
-        readme-nexus readme-steam readme-assets
+        watch-modpanel reload-modpanel clear-modpanel-preview readme-nexus readme-steam readme-assets
 
 help:
 	@echo "KitLib — targets"
@@ -114,6 +114,9 @@ help:
 	@echo "  launch-mp    dual-launch host + join for LAN multiplayer test"
 	@echo "  sync-launch-mp  sync + launch-mp"
 	@echo "  dev-session  sync + launch + wait for MCP bridge (agent bootstrap)"
+	@echo "  watch-modpanel  publish ModPanel preview styles and C# behavior on save (Debug bundle)"
+	@echo "  reload-modpanel publish ModPanel preview once"
+	@echo "  clear-modpanel-preview  restore the normal ModPanel style and behavior"
 	@echo "  sync-framework-mods  copy DevMode NuGet STS2-RitsuLib into game (overwrites other RitsuLib builds)"
 	@echo "  push-android build then adb push to Android mods dir (default: StS2LauncherMM/Mods)"
 	@echo "  push-android-wsdx233  push to game sandbox (run-as) + restart game"
@@ -281,6 +284,15 @@ sync-launch-mp: sync launch-mp
 
 dev-session:
 	$(PYTHON) scripts/dev_session.py --sync --launch --wait-bridge 120
+
+watch-modpanel:
+	$(PYTHON) scripts/modpanel_preview.py --watch --dotnet "$(DOTNET)"
+
+reload-modpanel:
+	$(PYTHON) scripts/modpanel_preview.py --dotnet "$(DOTNET)"
+
+clear-modpanel-preview:
+	$(PYTHON) scripts/modpanel_preview.py --clear
 
 push-android: build
 	$(PYTHON) scripts/push_android.py --no-build

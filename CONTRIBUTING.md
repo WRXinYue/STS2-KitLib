@@ -14,6 +14,14 @@
 - Formatting: [`.editorconfig`](.editorconfig) (K&R braces, file-scoped namespaces, 4-space indent). Run **`make format`** before PRs; CI runs **`format-check`**.
 - Match patterns in `src/` and `tools/` (C# 12, nullable). Fix analyzer warnings; no blanket `#pragma` disables.
 
+### ModPanel live preview
+
+1. Run `make sync-launch` once to install the Debug bundle and start STS2. Open ModPanel and keep it open.
+2. Run `make watch-modpanel` in a separate terminal. Edit [style.json](samples/ModPanelPreview/style.json) to change the selected sidebar row's accent and background. Use `#RRGGBB` or `#RRGGBBAA` colors. Omit a key to use the default color.
+3. Edit [SidebarBehavior.cs](samples/ModPanelPreview/SidebarBehavior.cs) to change the next row selected by the controller. The sample wraps around the list. Change the method to `return Math.Clamp(current + delta, 0, count - 1);` and press up or down at either end to try the new behavior.
+
+`make reload-modpanel` publishes once. The Debug module reads the preview from `~/.kitlib-dev/modpanel-preview` while the panel is open. Failed builds and invalid style edits retain the active preview. Stop the watcher and run `make clear-modpanel-preview` to restore defaults in the open panel. Edits to the host module and layout builders still require rebuilding the bundle and restarting STS2.
+
 ### Python (`scripts/`)
 
 - Utility scripts should keep working with system **`python` / `python3`** on `PATH`; prefer the standard library.

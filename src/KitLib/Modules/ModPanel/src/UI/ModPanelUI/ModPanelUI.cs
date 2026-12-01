@@ -386,6 +386,9 @@ public static partial class ModPanelUI {
                     ModPanelSidebarMotion.ApplyRowStyle(row.InnerStyle, row.BgPanel, sel, row.Pressing, focused);
             }
         }
+#if DEBUG
+        controllerSupport.RefreshPreviewStyles = () => RefreshModRowChrome(animateSelection: false);
+#endif
         void RefreshSidebarRowTitle(string modId, ModEntrySource source) {
             foreach (var row in modRows) {
                 if (!string.Equals(row.Id, modId, StringComparison.OrdinalIgnoreCase)
