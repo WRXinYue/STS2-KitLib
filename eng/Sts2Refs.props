@@ -2,7 +2,7 @@
   <!-- Keep the pin in sync with scripts/lib/sts2_profiles.py. -->
   <PropertyGroup>
     <KitLibSts2RefsStableVersion>0.111.1</KitLibSts2RefsStableVersion>
-    <KitLibSts2RefsBetaVersion>0.113.1</KitLibSts2RefsBetaVersion>
+    <KitLibSts2RefsBetaVersion>0.114.0</KitLibSts2RefsBetaVersion>
     <KitLibSts2PinnedVersion Condition="'$(Sts2Profile)' == 'stable'">$(KitLibSts2RefsStableVersion)</KitLibSts2PinnedVersion>
     <KitLibSts2PinnedVersion Condition="'$(Sts2Profile)' == 'beta'">$(KitLibSts2RefsBetaVersion)</KitLibSts2PinnedVersion>
     <Sts2NetHostVersioned>true</Sts2NetHostVersioned>
@@ -14,6 +14,6 @@
     <Sts2DataDir>$(KitLibSts2RefsDataDir)</Sts2DataDir>
   </PropertyGroup>
   <Target Name="ValidateSts2Profile" BeforeTargets="PrepareForBuild">
-    <Error Condition="'$(Sts2Profile)' != 'beta' and '$(Sts2Profile)' != 'stable'" Text="Supported STS2 profiles are stable (v0.111.1) and beta (v0.113.1)." />
+    <Error Condition="'$(Sts2Profile)' != 'beta' and '$(Sts2Profile)' != 'stable'" Text="Supported STS2 profiles are stable (v0.111.1) and beta (v0.114.0)." />
   </Target>
 </Project>

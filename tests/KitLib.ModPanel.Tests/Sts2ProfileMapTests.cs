@@ -59,6 +59,6 @@ public sealed class Sts2ProfileMapTests {
 
     [Fact]
     public void PinnedGameVersions_lists_exact_pins() {
-        Assert.Equal([Sts2ProfileMap.PinnedGameVersion], Sts2ProfileMap.PinnedGameVersions);
+        Assert.Equal(["0.111.1", "0.114.0"], Sts2ProfileMap.PinnedGameVersions);
     }
 }

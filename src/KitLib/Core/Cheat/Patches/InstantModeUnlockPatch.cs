@@ -19,9 +19,9 @@ namespace KitLib.Patches;
 public static class InstantModeUnlockPatch {
     [HarmonyTargetMethod]
     public static MethodBase? FindTarget() {
-        // async method body is in the nested state-machine type (name contains "GameStartup")
+        // Match GameStartup itself, not GameStartupWrapper or GameStartupError.
         foreach (var nested in typeof(NGame).GetNestedTypes(BindingFlags.NonPublic | BindingFlags.Public)) {
-            if (!nested.Name.Contains("GameStartup")) continue;
+            if (!nested.Name.StartsWith("<GameStartup>")) continue;
             var moveNext = nested.GetMethod("MoveNext",
                 BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             if (moveNext != null) return moveNext;

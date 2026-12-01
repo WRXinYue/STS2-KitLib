@@ -20,7 +20,7 @@ ProfileName = str  # "stable" | "beta"
 
 _PINNED_VERSIONS: dict[str, str] = {
     "stable": "0.111.1",
-    "beta": "0.113.1",
+    "beta": "0.114.0",
 }
 PINNED_VERSION = _PINNED_VERSIONS["beta"]
 DEFAULT_PROFILE: ProfileName = "beta"

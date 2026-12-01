@@ -58,8 +58,13 @@ public partial class ModPanelControllerSupport : Node {
     public void EnableTabHotkeys() {
         if (_tabHotkeysEnabled || NHotkeyManager.Instance == null)
             return;
+#if STS2_V114_OR_GREATER
+        NHotkeyManager.Instance.PushHotkeyPressedBinding(TabLeftHotkey, this, TabLeft);
+        NHotkeyManager.Instance.PushHotkeyPressedBinding(TabRightHotkey, this, TabRight);
+#else
         NHotkeyManager.Instance.PushHotkeyPressedBinding(TabLeftHotkey, TabLeft);
         NHotkeyManager.Instance.PushHotkeyPressedBinding(TabRightHotkey, TabRight);
+#endif
         _tabHotkeysEnabled = true;
     }
 
@@ -68,8 +73,13 @@ public partial class ModPanelControllerSupport : Node {
         if (!_tabHotkeysEnabled || NHotkeyManager.Instance == null
             || !GodotObject.IsInstanceValid(NHotkeyManager.Instance))
             return;
+#if STS2_V114_OR_GREATER
+        NHotkeyManager.Instance.RemoveHotkeyPressedBinding(TabLeftHotkey, this, TabLeft);
+        NHotkeyManager.Instance.RemoveHotkeyPressedBinding(TabRightHotkey, this, TabRight);
+#else
         NHotkeyManager.Instance.RemoveHotkeyPressedBinding(TabLeftHotkey, TabLeft);
         NHotkeyManager.Instance.RemoveHotkeyPressedBinding(TabRightHotkey, TabRight);
+#endif
         _tabHotkeysEnabled = false;
     }
 

@@ -8,7 +8,7 @@ Layout:
     mod_image.png
     lib/0.111.1/KitLib.Core.dll, KitLib.Abstractions.dll (facade), compat-target.txt,
                modules/{KitModPanel.dll, KitLib.Hud.dll, KitLib.Dev.dll}
-    lib/0.113.1/...
+    lib/0.114.0/...
 
 Usage:
   python scripts/package_bundle.py
