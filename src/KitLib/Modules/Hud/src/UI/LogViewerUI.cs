@@ -7,6 +7,7 @@ using Godot;
 using KitLib;
 using KitLib.Icons;
 using KitLib.Modding;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
@@ -17,20 +18,12 @@ namespace KitLib.UI;
 /// Log viewer spliced to the DevMode rail (fixed-width browser panel + backdrop, same pattern as Console).
 /// Filters live in a left scroll sidebar (level, text, mod source, suppress rules); log center; stats + pie on the right.
 /// </summary>
-internal static class LogViewerUI {
+internal static partial class LogViewerUI {
     private const string RootName = "KitLibLogViewer";
     private const float PanelW = 880f;
     private const float LogExportExtWidth = 300f;
     private const float FilterSideMinW = 216f;
     private const float StatsSideMinW = 164f;
-
-    // BBCode hex colors per level
-    private const string ColInfo = "#C8C8DC";
-    private const string ColWarn = "#FFC840";
-    private const string ColError = "#FF5F5F";
-    private const string ColDebug = "#6A6A8A";
-    private const string ColTime = "#55556A";
-    private const float GameSourceDimAmount = 0.18f;
 
     private static Label CreateLogFilterSectionHeading(string i18nKey, string fallback) {
         var l = new Label { Text = I18N.T(i18nKey, fallback) };
@@ -45,6 +38,10 @@ internal static class LogViewerUI {
         Action close = HideAnywhere;
         LogCollector.AcknowledgeAlerts();
         LogCollector.RefreshFileSnapshot();
+        if (HudTouchSheet.IsMobile) {
+            ShowTouchLogs(parent, close, expandLogExport);
+            return;
+        }
         var (root, vbox, mainPanel) = DevMainMenuOverlay.CreateWithPanel(
             parent, RootName, PanelW, close, contentSeparation: 8);
         var exportBtn = BuildPanel(vbox, root, close);
@@ -55,9 +52,14 @@ internal static class LogViewerUI {
         VBoxContainer vbox,
         Control root,
         Action onClose,
-        Action<LogSourcePieChart>? capturePieChart = null) {
+        Action<LogSourcePieChart>? capturePieChart = null,
+        bool compact = false,
+        Button? windowMode = null) {
+        bool external = windowMode != null;
+        var theme = ThemeManager.Current;
+        bool light = !ThemeManager.IsDarkMode;
         // ── Header ──
-        var exportBtn = BuildHeader(vbox, onClose);
+        var (exportBtn, clearBtn, header) = BuildHeader(vbox, onClose, compact, windowMode);
 
         // ── Level / search / rule chips (wired below; placed in filter sidebar) ──
         var chipAll = DevPanelUI.CreateFilterChip(I18N.T("log.filter.all", "All"), active: true);
@@ -87,8 +89,8 @@ internal static class LogViewerUI {
         var emptyBox = new StyleBoxEmpty();
 
         var filterScroll = new ScrollContainer {
-            CustomMinimumSize = new Vector2(FilterSideMinW, 0),
-            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
+            CustomMinimumSize = new Vector2(compact ? 0 : FilterSideMinW, 0),
+            SizeFlagsHorizontal = compact ? Control.SizeFlags.ExpandFill : Control.SizeFlags.ShrinkBegin,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             ClipContents = true,
@@ -152,131 +154,51 @@ internal static class LogViewerUI {
         filterScroll.AddChild(filterInner);
         bodyHBox.AddChild(filterScroll);
 
-        bodyHBox.AddChild(new ColorRect {
+        var filterDivider = new ColorRect {
+            Visible = !compact,
             CustomMinimumSize = new Vector2(1, 0),
-            Color = KitLibTheme.ButtonBgNormal,
+            Color = KitLibTheme.Separator,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
-        });
+        };
+        bodyHBox.AddChild(filterDivider);
 
         var logColumn = new VBoxContainer {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
         };
 
-        var logHost = new Control {
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-            ClipContents = false,
-            ClipChildren = Control.ClipChildrenMode.Disabled,
-        };
-
         // RichTextLabel scrolls internally — avoids ScrollContainer↔min-height resize feedback loops
         // (those could freeze the main thread on click / layout with no managed exception).
         var richText = new RichTextLabel {
-            BbcodeEnabled = true,
+            BbcodeEnabled = !external,
             SelectionEnabled = true,
             ScrollActive = true,
-            ScrollFollowing = true,
             FitContent = false,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             ContextMenuEnabled = true,
         };
-        richText.AddThemeFontSizeOverride("normal_font_size", 12);
+        richText.AddThemeFontSizeOverride("normal_font_size", compact ? 16 : 14);
+        if (external)
+            richText.AddThemeColorOverride("default_color", new Color("e2e2e2"));
         var rtlNoBg = new StyleBoxEmpty();
         richText.AddThemeStyleboxOverride("normal", rtlNoBg);
         richText.AddThemeStyleboxOverride("focus", rtlNoBg);
-        richText.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        richText.OffsetLeft = 0;
-        richText.OffsetTop = 0;
-        richText.OffsetRight = 0;
-        richText.OffsetBottom = 0;
-
-        var copyFloatBtn = new Button {
-            Name = "LogCopyFloat",
-            FocusMode = Control.FocusModeEnum.None,
-            Flat = true,
-            Icon = MdiIcon.ContentCopy.Texture(16, KitLibTheme.Subtle),
-            Visible = false,
-            ZIndex = 2,
-            TooltipText = I18N.T("log.copyAll", "Copy All"),
-            CustomMinimumSize = new Vector2(44, 36),
-            Alignment = HorizontalAlignment.Center,
-            IconAlignment = HorizontalAlignment.Center,
-            ExpandIcon = false,
-            ClipContents = false,
-        };
-        copyFloatBtn.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        copyFloatBtn.OffsetLeft = -58;
-        copyFloatBtn.OffsetRight = -10;
-        copyFloatBtn.OffsetTop = 6;
-        copyFloatBtn.OffsetBottom = 42;
-        ApplySmallFlatButton(copyFloatBtn);
-        foreach (var key in new[] { "normal", "hover", "pressed", "focus" }) {
-            if (copyFloatBtn.GetThemeStylebox(key) is StyleBoxFlat box) {
-                const int pad = 6;
-                box.ContentMarginLeft = pad;
-                box.ContentMarginRight = pad;
-                box.ContentMarginTop = pad;
-                box.ContentMarginBottom = pad;
-            }
-        }
-
-        copyFloatBtn.AddThemeConstantOverride("icon_max_width", 24);
-        copyFloatBtn.AddThemeConstantOverride("icon_max_height", 24);
-
-        logHost.AddChild(richText);
-        logHost.AddChild(copyFloatBtn);
-        logColumn.AddChild(logHost);
+        logColumn.AddChild(richText);
         bodyHBox.AddChild(logColumn);
 
-        void SetCopyFloatDefaultIcon()
-            => copyFloatBtn.Icon = MdiIcon.ContentCopy.Texture(16, KitLibTheme.Subtle);
-
-        void HideCopyFloat() {
-            copyFloatBtn.Visible = false;
-            SetCopyFloatDefaultIcon();
-        }
-
-        void ShowCopyFloat() => copyFloatBtn.Visible = true;
-        richText.MouseEntered += ShowCopyFloat;
-        copyFloatBtn.MouseEntered += ShowCopyFloat;
-        richText.MouseExited += () => {
-            Callable.From(() => {
-                var h = logHost.GetViewport().GuiGetHoveredControl();
-                if (h != copyFloatBtn)
-                    HideCopyFloat();
-            }).CallDeferred();
-        };
-        copyFloatBtn.MouseExited += () => {
-            Callable.From(() => {
-                var h = logHost.GetViewport().GuiGetHoveredControl();
-                if (h != richText)
-                    HideCopyFloat();
-            }).CallDeferred();
-        };
-        string lastPlainText = "";
-
-        copyFloatBtn.Pressed += () => {
-            DisplayServer.ClipboardSet(lastPlainText);
-            copyFloatBtn.Icon = MdiIcon.Check.Texture(16, KitLibTheme.Accent);
-            var t = copyFloatBtn.GetTree().CreateTimer(1.15);
-            t.Timeout += () => {
-                if (!GodotObject.IsInstanceValid(copyFloatBtn)) return;
-                SetCopyFloatDefaultIcon();
-            };
-        };
-
         bodyHBox.AddChild(new ColorRect {
+            Visible = !compact,
             CustomMinimumSize = new Vector2(1, 0),
-            Color = KitLibTheme.ButtonBgNormal,
+            Color = KitLibTheme.Separator,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
         });
 
         var statsColumn = new VBoxContainer {
+            Visible = !compact,
             CustomMinimumSize = new Vector2(StatsSideMinW, 0),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
@@ -318,17 +240,61 @@ internal static class LogViewerUI {
         bodyHBox.AddChild(statsColumn);
 
         vbox.AddChild(bodyHBox);
+        if (compact) {
+            filterScroll.Hide();
+            var filters = DevPanelUI.CreateFilterChip(I18N.T("log.filter.sidebar", "Filters"), active: false);
+            if (HudTouchSheet.IsMobile)
+                filters.CustomMinimumSize = new Vector2(0, 40);
+            void UpdateFilterLayout() {
+                bool sideBySide = external && bodyHBox.Size.X >= 520;
+                filterScroll.CustomMinimumSize = new Vector2(sideBySide ? FilterSideMinW : 0, 0);
+                filterScroll.SizeFlagsHorizontal = sideBySide
+                    ? Control.SizeFlags.ShrinkBegin
+                    : Control.SizeFlags.ExpandFill;
+                filterScroll.Visible = filters.ButtonPressed;
+                filterDivider.Visible = sideBySide && filters.ButtonPressed;
+                logColumn.Visible = sideBySide || !filters.ButtonPressed;
+            }
+            filters.Toggled += _ => UpdateFilterLayout();
+            bodyHBox.Resized += UpdateFilterLayout;
+            header.AddChild(filters);
+            header.MoveChild(filters, 1);
+        }
 
-        // ── Footer: entry count ──
+        // ── Footer: entry count and reading controls ──
         var footerRow = new HBoxContainer();
         footerRow.AddThemeConstantOverride("separation", 8);
 
-        var countLabel = new Label { Text = "" };
+        var countLabel = new Label {
+            ClipText = true,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
         countLabel.AddThemeFontSizeOverride("font_size", 11);
         countLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
         footerRow.AddChild(countLabel);
-        footerRow.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+        var follow = DevPanelUI.CreateFilterChip(I18N.T("log.followLatest", "Follow"), active: true);
+        var copy = DevPanelUI.CreateHeaderIconButton(MdiIcon.ContentCopy, I18N.T("log.copyAll", "Copy All"));
+        if (HudTouchSheet.IsMobile) {
+            follow.CustomMinimumSize = new Vector2(0, 40);
+            copy.CustomMinimumSize = new Vector2(40, 40);
+        }
+        footerRow.AddChild(follow);
+        footerRow.AddChild(copy);
+        vbox.AddChild(DevPanelUI.CreateOverlaySeparator());
         vbox.AddChild(footerRow);
+
+        string lastPlainText = "";
+        copy.Pressed += () => {
+            DisplayServer.ClipboardSet(lastPlainText);
+            copy.Icon = MdiIcon.Check.Texture(16, KitLibTheme.Accent);
+            copy.GetTree().CreateTimer(1.15).Timeout += () => {
+                if (GodotObject.IsInstanceValid(copy))
+                    copy.Icon = MdiIcon.ContentCopy.Texture(16, KitLibTheme.Subtle);
+            };
+        };
+
+        if (external)
+            WireQuickExport(vbox, exportBtn);
 
         // ── State ──
         LogLevel? minLevel = null;
@@ -336,8 +302,11 @@ internal static class LogViewerUI {
         var modVisible = new Dictionary<string, bool>(StringComparer.Ordinal);
         var modChips = new Dictionary<string, Button>(StringComparer.Ordinal);
         var lastSyncedModIds = new HashSet<string>(StringComparer.Ordinal);
+        int viewedRevision = -1;
 
         void PublishFilters(HashSet<string>? loaded = null, Dictionary<string, string>? aliases = null) {
+            if (external)
+                return;
             loaded ??= ModRuntime.Catalog.GetIdSet();
             aliases ??= LogModSourceResolver.BuildAliasLookup(loaded);
             LogViewerFilterSync.Publish(minLevel, textFilter, modVisible, loaded, aliases);
@@ -381,53 +350,42 @@ internal static class LogViewerUI {
             }
         }
 
-        const double ScrollFollowThreshold = 12.0;
-        // User intent: keep pinned to latest lines (not inferred from scrollbar position on open).
-        bool stickToBottom = true;
         bool programmaticScroll = false;
+        var tailScrollBar = richText.GetVScrollBar();
 
-        bool IsAtScrollBottom() {
-            var bar = richText.GetVScrollBar();
-            if (bar == null || bar.MaxValue <= 0)
-                return true;
-            return bar.Value >= bar.MaxValue - ScrollFollowThreshold;
-        }
-
-        void ScrollToBottom() {
+        void RestoreScroll(double previousPosition) {
+            if (tailScrollBar == null)
+                return;
             programmaticScroll = true;
             try {
-                int lines = richText.GetLineCount();
-                if (lines > 0)
-                    richText.ScrollToLine(lines - 1);
-                var bar = richText.GetVScrollBar();
-                if (bar != null)
-                    bar.Value = bar.MaxValue;
+                tailScrollBar.Value = follow.ButtonPressed
+                    ? tailScrollBar.MaxValue
+                    : previousPosition;
             }
             finally {
                 programmaticScroll = false;
             }
         }
 
-        void RestoreScrollAfterRepopulate(bool followTail, double prevScroll, double prevMax) {
-            if (followTail) {
-                ScrollToBottom();
-                return;
-            }
-
-            var bar = richText.GetVScrollBar();
-            if (bar == null || prevMax <= 0)
-                return;
-
-            bar.Value = Math.Clamp(prevScroll / prevMax * bar.MaxValue, 0, bar.MaxValue);
-        }
-
-        var tailScrollBar = richText.GetVScrollBar();
+        follow.Toggled += enabled => {
+            if (enabled)
+                RestoreScroll(0);
+        };
         if (tailScrollBar != null) {
-            tailScrollBar.ValueChanged += _ => {
-                if (programmaticScroll)
-                    return;
-                stickToBottom = IsAtScrollBottom();
+            tailScrollBar.ValueChanged += position => {
+                if (!programmaticScroll &&
+                    position < tailScrollBar.MaxValue - tailScrollBar.Page - 12)
+                    follow.SetPressedNoSignal(false);
             };
+            if (HudTouchSheet.IsMobile) {
+                richText.SelectionEnabled = false;
+                richText.GuiInput += e => {
+                    if (e is InputEventScreenDrag { Index: 0 } drag) {
+                        tailScrollBar.Value -= drag.Relative.Y;
+                        richText.AcceptEvent();
+                    }
+                };
+            }
         }
 
         string BuildBbCode(
@@ -435,7 +393,12 @@ internal static class LogViewerUI {
             HashSet<string> loadedModIds,
             Dictionary<string, string> modIdAliases) {
             var sb = new StringBuilder(entries.Count * 96);
-            string boundaryCol = LogSourceColors.ColorToBbHex(KitLibTheme.Accent);
+            string boundaryCol = LogSourceColors.ColorToBbHex(theme.Accent);
+            string timeCol = LogSourceColors.ColorToBbHex(theme.Subtle);
+            string bodyCol = LogSourceColors.ColorToBbHex(theme.TextPrimary);
+            string secondaryCol = LogSourceColors.ColorToBbHex(theme.TextSecondary);
+            string warnCol = light ? "#865315" : "#FFC840";
+            string errorCol = light ? "#AB3239" : "#FF7373";
 
             foreach (var (entry, source) in entries) {
                 if (LogCollector.IsSessionBoundary(entry)) {
@@ -444,22 +407,21 @@ internal static class LogViewerUI {
                 }
 
                 if (entry.IsFromFile) {
-                    AppendHistoricalBbCodeLine(sb, entry);
+                    sb.Append($"[color={timeCol}]--:--:--[/color] ");
+                    sb.Append($"[color={secondaryCol}]{EscapeBbCode(entry.Text)}[/color]\n");
                     continue;
                 }
 
-                bool dim = source == "Game";
-                string timeCol = dim
-                    ? LogSourceColors.DimBbHex(ColTime, GameSourceDimAmount)
-                    : ColTime;
-                string levelCol = dim
-                    ? LogSourceColors.DimBbHex(LevelColor(entry.Level), GameSourceDimAmount)
-                    : LevelColor(entry.Level);
+                string levelCol = entry.Level switch {
+                    LogLevel.Error => errorCol,
+                    LogLevel.Warn => warnCol,
+                    _ => secondaryCol,
+                };
                 string time = entry.HasWallClockTime
                     ? entry.Time.ToString("HH:mm:ss")
                     : "--:--:--";
                 sb.Append($"[color={timeCol}]{time}[/color] ");
-                AppendLiveEntryBody(sb, entry, source, levelCol, loadedModIds, modIdAliases);
+                AppendLiveEntryBody(sb, entry, source, levelCol, bodyCol, timeCol, light, loadedModIds, modIdAliases);
                 sb.Append('\n');
             }
 
@@ -489,13 +451,11 @@ internal static class LogViewerUI {
         }
 
         void Repopulate() {
-            var scrollBar = richText.GetVScrollBar();
-            bool followTail = stickToBottom;
-            double prevScroll = scrollBar?.Value ?? 0;
-            double prevMax = scrollBar?.MaxValue ?? 0;
+            if (!GodotObject.IsInstanceValid(root) || !root.IsInsideTree() || root.IsQueuedForDeletion())
+                return;
+            double prevScroll = tailScrollBar?.Value ?? 0;
 
-            var entries = LogCollector.GetSnapshot();
-            LogCollector.MarkClean();
+            var entries = LogCollector.GetSnapshot(out viewedRevision);
 
             LogSuppressor.ResetCounts();
             var loadedModIds = ModRuntime.Catalog.GetIdSet();
@@ -504,9 +464,16 @@ internal static class LogViewerUI {
             var (filtered, suppressed, modStats) = FilterEntries(
                 entries, minLevel, textFilter, modVisible, loadedModIds, modIdAliases);
 
-            richText.Text = BuildBbCode(filtered, loadedModIds, modIdAliases);
-            lastPlainText = BuildPlainText(filtered);
-
+            programmaticScroll = true;
+            try {
+                lastPlainText = BuildPlainText(filtered);
+                richText.Text = external
+                    ? lastPlainText
+                    : BuildBbCode(filtered, loadedModIds, modIdAliases);
+            }
+            finally {
+                programmaticScroll = false;
+            }
             // Update count label
             countLabel.Text = suppressed > 0
                 ? I18N.T("log.count.withNoise", "{0} entries  •  {1} filtered", filtered.Count, suppressed)
@@ -517,6 +484,7 @@ internal static class LogViewerUI {
                 var rule = LogSuppressor.BuiltInRules[i];
                 var chip = ruleChips[i];
                 // Short label: first word(s) of pattern + count
+                chip.SetPressedNoSignal(rule.Enabled);
                 string shortLabel = ShortRuleLabel(rule.Pattern);
                 chip.Text = rule.HitCount > 0
                     ? $"{shortLabel} ({rule.HitCount})"
@@ -524,18 +492,24 @@ internal static class LogViewerUI {
             }
 
             // Update stats panel + pie chart
-            pieChart.SetData(modStats);
-            RefreshStatsPanel(statsVBox, modStats);
-            if (!loadedModIds.SetEquals(lastSyncedModIds))
+            if (!compact) {
+                pieChart.SetData(modStats);
+                RefreshStatsPanel(statsVBox, modStats);
+            }
+            if (!external && !loadedModIds.SetEquals(lastSyncedModIds))
                 PublishFilters(loadedModIds, modIdAliases);
 
-            Callable.From(() => RestoreScrollAfterRepopulate(followTail, prevScroll, prevMax)).CallDeferred();
+            Callable.From(() => {
+                if (GodotObject.IsInstanceValid(richText) && richText.IsInsideTree())
+                    RestoreScroll(prevScroll);
+            }).CallDeferred();
         }
 
         for (int i = 0; i < LogSuppressor.BuiltInRules.Length; i++) {
             var capturedRule = LogSuppressor.BuiltInRules[i];
             ruleChips[i].Toggled += v => {
                 capturedRule.Enabled = v;
+                LogCollector.InvalidateViews();
                 PublishFilters();
                 Repopulate();
             };
@@ -560,12 +534,13 @@ internal static class LogViewerUI {
         searchInput.TextChanged += t => { textFilter = t; PublishFilters(); Repopulate(); };
 
         void OnClear() { LogCollector.Clear(); Repopulate(); }
-        BuildHeaderClearWire(vbox, OnClear);
+        clearBtn.Pressed += OnClear;
 
         // ── Auto-refresh timer (1 s) ──
         var timer = new Godot.Timer { WaitTime = 1.0, Autostart = true };
         timer.Timeout += () => {
-            if (LogCollector.IsDirty)
+            if (vbox.IsVisibleInTree() && (!external || root.GetWindow().Visible) &&
+                LogCollector.Revision != viewedRevision)
                 Repopulate();
         };
         root.AddChild(timer);
@@ -603,7 +578,8 @@ internal static class LogViewerUI {
             string textFilter,
             Dictionary<string, bool> modSourceFilter,
             HashSet<string> loadedModIds,
-            Dictionary<string, string> modIdAliases) {
+            Dictionary<string, string> modIdAliases,
+            bool countSuppression = true) {
         var result = new List<FilteredLogEntry>(entries.Count);
         var modStats = new Dictionary<string, int>(StringComparer.Ordinal);
         int suppressed = 0;
@@ -638,7 +614,7 @@ internal static class LogViewerUI {
             if (modSourceFilter.TryGetValue(source, out var showMod) && !showMod)
                 continue;
 
-            if (LogSuppressor.IsSuppressed(e.Text)) {
+            if (LogSuppressor.IsSuppressed(e.Text, countSuppression)) {
                 suppressed++;
                 inSuppressedNativeBlock = IsNativeErrorHeader(e.Text);
                 continue;
@@ -761,21 +737,14 @@ internal static class LogViewerUI {
         return false;
     }
 
-    /// <summary>
-    /// Pre-boundary disk history: dim single-color line, no mod tag highlighting or BBCode splitting.
-    /// </summary>
-    private static void AppendHistoricalBbCodeLine(StringBuilder sb, LogCollector.Entry entry) {
-        string timeCol = LogSourceColors.DimBbHex(ColTime, GameSourceDimAmount);
-        string bodyCol = LogSourceColors.DimBbHex(ColInfo, GameSourceDimAmount);
-        sb.Append($"[color={timeCol}]--:--:--[/color] ");
-        sb.Append($"[color={bodyCol}]{EscapeBbCode(entry.Text)}[/color]\n");
-    }
-
     private static void AppendLiveEntryBody(
         StringBuilder sb,
         LogCollector.Entry entry,
         string source,
         string levelCol,
+        string bodyCol,
+        string timeCol,
+        bool light,
         HashSet<string> loadedModIds,
         Dictionary<string, string> modIdAliases) {
         string badge = LevelBadge(entry.Level);
@@ -783,16 +752,16 @@ internal static class LogViewerUI {
 
         if (source == "Game" ||
             !TryFindModTagSpan(entry.Text, loadedModIds, modIdAliases, out int tagStart, out int tagEnd, out _)) {
-            sb.Append($" [color={levelCol}]{EscapeBbCode(entry.Text)}[/color]");
+            sb.Append($" [color={bodyCol}]{EscapeBbCode(entry.Text)}[/color]");
             return;
         }
 
-        string modCol = LogSourceColors.ColorToBbHex(LogSourceColors.GetModHighlightColor(source));
+        string modCol = SourceTagColor(source, light);
         string prefix = entry.Text[..tagStart];
         string tag = entry.Text[tagStart..tagEnd];
 
         if (prefix.Length > 0)
-            sb.Append($" [color={levelCol}]{EscapeBbCode(prefix)}[/color]");
+            sb.Append($" [color={bodyCol}]{EscapeBbCode(prefix)}[/color]");
         else
             sb.Append(' ');
 
@@ -810,19 +779,24 @@ internal static class LogViewerUI {
                    out bool isContentModTag,
                    out var secondaryInner)) {
             if (secondaryStart > pos)
-                sb.Append($"[color={levelCol}]{EscapeBbCode(entry.Text[pos..secondaryStart])}[/color]");
+                sb.Append($"[color={bodyCol}]{EscapeBbCode(entry.Text[pos..secondaryStart])}[/color]");
             else if (secondaryStart == pos && entry.Text[secondaryStart] == '[')
                 sb.Append(' ');
 
             string secondaryCol = isContentModTag
-                ? LogSourceColors.ColorToBbHex(LogSourceColors.GetModHighlightColor(secondaryInner))
-                : ColTime;
+                ? SourceTagColor(secondaryInner, light)
+                : timeCol;
             sb.Append($"[color={secondaryCol}]{EscapeBbCode(entry.Text[secondaryStart..secondaryEnd])}[/color]");
             pos = secondaryEnd;
         }
 
         if (pos < entry.Text.Length)
-            sb.Append($"[color={levelCol}]{EscapeBbCode(entry.Text[pos..])}[/color]");
+            sb.Append($"[color={bodyCol}]{EscapeBbCode(entry.Text[pos..])}[/color]");
+    }
+
+    private static string SourceTagColor(string modId, bool light) {
+        var color = LogSourceColors.GetModHighlightColor(modId);
+        return LogSourceColors.ColorToBbHex(light ? color.Darkened(0.4f) : color);
     }
 
     private static bool TryFindSecondaryTagSpan(
@@ -964,13 +938,6 @@ internal static class LogViewerUI {
         _ => "?   "
     };
 
-    private static string LevelColor(LogLevel level) => level switch {
-        LogLevel.Error => ColError,
-        LogLevel.Warn => ColWarn,
-        LogLevel.Info => ColInfo,
-        _ => ColDebug
-    };
-
     /// <summary>Escape characters that would be interpreted as BBCode tags.</summary>
     private static string EscapeBbCode(string text)
         => text.Replace("[", "[lb]");
@@ -990,19 +957,15 @@ internal static class LogViewerUI {
 
     // ── Header builder ────────────────────────────────────────────────────
 
-    private static Button? _clearBtn;
-
-    private static Button BuildHeader(VBoxContainer vbox, Action onClose) {
+    private static (Button Export, Button Clear, HBoxContainer Row) BuildHeader(
+        VBoxContainer vbox, Action onClose, bool compact, Button? windowMode) {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 8);
 
-        var title = new Label { Text = I18N.T("log.title", "Log Viewer") };
-        title.AddThemeFontSizeOverride("font_size", 13);
-        title.AddThemeColorOverride("font_color", KitLibTheme.Accent);
-        title.AddThemeConstantOverride("margin_left", 4);
+        var title = DevPanelUI.CreatePanelTitle(I18N.T("log.title", "Log Viewer"));
+        title.HorizontalAlignment = HorizontalAlignment.Left;
+        title.ClipText = compact;
         row.AddChild(title);
-
-        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
 
         var exportBtn = new Button {
             Text = I18N.T("log.export", "Log Export"),
@@ -1026,33 +989,65 @@ internal static class LogViewerUI {
         openFolderBtn.Pressed += OpenGameLogsFolder;
         row.AddChild(openFolderBtn);
 
-        _clearBtn = new Button {
+        var clearBtn = new Button {
             Text = I18N.T("log.clear", "Clear"),
             FocusMode = Control.FocusModeEnum.None,
             CustomMinimumSize = new Vector2(64, 26),
             Icon = MdiIcon.Delete.Texture(14, KitLibTheme.Subtle)
         };
-        ApplySmallFlatButton((Button)_clearBtn);
-        row.AddChild(_clearBtn);
+        ApplySmallFlatButton(clearBtn);
+        row.AddChild(clearBtn);
 
         var closeBtn = new Button {
             FocusMode = Control.FocusModeEnum.None,
             CustomMinimumSize = new Vector2(28, 28),
+            TooltipText = I18N.T("log.close", "Close"),
             Icon = MdiIcon.Close.Texture(16, KitLibTheme.Subtle)
         };
         ApplySmallFlatButton(closeBtn);
         closeBtn.Pressed += onClose;
         row.AddChild(closeBtn);
 
+        if (compact) {
+            foreach (var button in new[] { exportBtn, openFolderBtn, clearBtn, closeBtn }) {
+                if (string.IsNullOrEmpty(button.TooltipText))
+                    button.TooltipText = button.Text;
+                button.Text = "";
+                button.CustomMinimumSize = HudTouchSheet.IsMobile
+                    ? new Vector2(38, 40)
+                    : new Vector2(28, 28);
+            }
+            openFolderBtn.Visible = windowMode != null;
+            if (windowMode != null)
+                exportBtn.TooltipText = I18N.T("log.export.zip", "Export ZIP");
+        }
+        if (windowMode == null && ExternalLogWindow.IsSupported) {
+            var externalButton = new Button { Text = I18N.T("log.openExternal", "Open in window") };
+            ApplySmallFlatButton(externalButton);
+            externalButton.Pressed += ExternalLogWindow.Open;
+            row.AddChild(externalButton);
+            row.MoveChild(externalButton, row.GetChildCount() - 2);
+        }
+
         vbox.AddChild(row);
 
-        var instanceRow = new Label { Text = KitLibInstance.LogViewerSubtitle };
-        instanceRow.AddThemeFontSizeOverride("font_size", 10);
-        instanceRow.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
-        instanceRow.AddThemeConstantOverride("margin_left", 4);
+        var instanceRow = new HBoxContainer();
+        var instanceLabel = new Label {
+            Text = KitLibInstance.LogViewerSubtitle,
+            ClipText = compact,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        instanceLabel.AddThemeFontSizeOverride("font_size", 10);
+        instanceLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        instanceRow.AddChild(instanceLabel);
+        if (windowMode != null) {
+            ApplySmallFlatButton(windowMode);
+            instanceRow.AddChild(windowMode);
+        }
         vbox.AddChild(instanceRow);
 
-        if (KitLibProcessScope.IsDualInstanceActive()) {
+        if (!compact && KitLibProcessScope.IsDualInstanceActive()) {
             var dualHint = new Label {
                 Text = I18N.T("log.instance.dualHint",
                     "Dual-instance: logs share user://logs/godot.log. Open Dev viewer for live tail (this window PID {0}).",
@@ -1065,13 +1060,46 @@ internal static class LogViewerUI {
             vbox.AddChild(dualHint);
         }
 
-        vbox.AddChild(new ColorRect {
-            CustomMinimumSize = new Vector2(0, 1),
-            Color = KitLibTheme.ButtonBgNormal,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
-        });
+        vbox.AddChild(DevPanelUI.CreateOverlaySeparator());
 
-        return exportBtn;
+        return (exportBtn, clearBtn, row);
+    }
+
+    private static void WireQuickExport(VBoxContainer content, Button exportBtn) {
+        var status = new Label {
+            ClipText = true,
+            Visible = false,
+        };
+        status.AddThemeColorOverride("font_color", KitLibTheme.TextSecondary);
+        content.AddChild(status);
+
+        async System.Threading.Tasks.Task Export() {
+            exportBtn.Disabled = true;
+            status.Text = I18N.T("log.export.exporting", "Generating…");
+            status.Visible = true;
+            string? zipPath;
+            string? error;
+            try {
+                (zipPath, error) = await FeedbackReportUI.ExportDefaultZipAsync();
+            }
+            catch (Exception ex) {
+                (zipPath, error) = (null, ex.Message);
+            }
+            if (!GodotObject.IsInstanceValid(exportBtn))
+                return;
+
+            exportBtn.Disabled = false;
+            status.Text = zipPath != null
+                ? I18N.T("log.export.success", "Saved: {0}", zipPath)
+                : error != null
+                    ? I18N.T("log.export.error", "Export failed: {0}", error)
+                    : I18N.T("log.export.log.missing", "No game log file found under user://logs/.");
+            status.TooltipText = status.Text;
+            if (zipPath != null)
+                OS.ShellShowInFileManager(zipPath);
+        }
+
+        exportBtn.Pressed += () => TaskHelper.RunSafely(Export());
     }
 
     internal static void WireMainMenuLogExportExtension(
@@ -1184,12 +1212,6 @@ internal static class LogViewerUI {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
         });
         return backBtn;
-    }
-
-    private static void BuildHeaderClearWire(VBoxContainer _, Action onClear) {
-        if (_clearBtn != null)
-            _clearBtn.Pressed += onClear;
-        _clearBtn = null;
     }
 
     private static void ApplySmallFlatButton(Button btn) {

@@ -36,25 +36,7 @@ internal static partial class DevPanelUI {
             panel.OffsetRight = halfW;
         }
 
-        var style = new StyleBoxFlat {
-            BgColor = ColOverlayBg,
-            CornerRadiusTopLeft = Radius,
-            CornerRadiusTopRight = Radius,
-            CornerRadiusBottomLeft = Radius,
-            CornerRadiusBottomRight = Radius,
-            ContentMarginLeft = 24,
-            ContentMarginRight = 24,
-            ContentMarginTop = 20,
-            ContentMarginBottom = 20,
-            BorderWidthTop = 1,
-            BorderWidthBottom = 1,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-            BorderColor = ColOverlayBorder,
-            ShadowColor = new Color(0, 0, 0, 0.40f),
-            ShadowSize = 20
-        };
-        panel.AddThemeStyleboxOverride("panel", style);
+        panel.AddThemeStyleboxOverride("panel", CreateMainMenuModalPanelStyle());
 
         var content = new VBoxContainer { Name = "Content" };
         content.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -81,6 +63,26 @@ internal static partial class DevPanelUI {
 
         return panel;
     }
+
+    internal static StyleBoxFlat CreateMainMenuModalPanelStyle(
+        float horizontalMargin = 24, float verticalMargin = 20, int shadowSize = 20) => new() {
+        BgColor = ColOverlayBg,
+        CornerRadiusTopLeft = Radius,
+        CornerRadiusTopRight = Radius,
+        CornerRadiusBottomLeft = Radius,
+        CornerRadiusBottomRight = Radius,
+        ContentMarginLeft = horizontalMargin,
+        ContentMarginRight = horizontalMargin,
+        ContentMarginTop = verticalMargin,
+        ContentMarginBottom = verticalMargin,
+        BorderWidthTop = 1,
+        BorderWidthBottom = 1,
+        BorderWidthLeft = 1,
+        BorderWidthRight = 1,
+        BorderColor = ColOverlayBorder,
+        ShadowColor = new Color(0, 0, 0, 0.40f),
+        ShadowSize = shadowSize
+    };
 
     /// <summary>
     /// Transparent click-to-close layer for <see cref="CreateMainMenuModalPanel"/> stacks.

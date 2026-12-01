@@ -34,13 +34,17 @@ internal static class LogCollector {
     private static readonly Queue<Entry> _liveEntries = new();
     private static List<Entry> _fileEntries = [];
     private static readonly object _lock = new();
-    private static volatile bool _dirty;
+    private static volatile int _revision;
     private static LogLevel? _unseenAlertSeverity;
     private static bool _logViewerOpen;
     private static bool _fileHydrated;
 
-    /// <summary>True when new entries have arrived since the last <see cref="MarkClean"/> call.</summary>
-    public static bool IsDirty => _dirty;
+    public static int Revision => _revision;
+
+    internal static void InvalidateViews() {
+        lock (_lock)
+            _revision++;
+    }
 
     /// <summary>Highest unseen Warn/Error since last acknowledge, or null when none.</summary>
     public static LogLevel? UnseenAlertSeverity {
@@ -83,7 +87,7 @@ internal static class LogCollector {
 
         lock (_lock) {
             _fileEntries = parsed;
-            _dirty = true;
+            _revision++;
         }
     }
 
@@ -96,8 +100,8 @@ internal static class LogCollector {
 
             if (level >= LogLevel.Warn && !IsAlertsSuppressed())
                 _unseenAlertSeverity = MaxSeverity(_unseenAlertSeverity, level);
+            _revision++;
         }
-        _dirty = true;
 
         PublishStreamEntry(level, text);
     }
@@ -157,12 +161,13 @@ internal static class LogCollector {
         => current == null || incoming > current ? incoming : current.Value;
 
     /// <summary>Returns a merged snapshot of file-hydrated and live entries (thread-safe copy).</summary>
-    public static List<Entry> GetSnapshot() {
+    public static List<Entry> GetSnapshot(out int revision) {
         List<Entry> fileCopy;
         Entry[] liveCopy;
         lock (_lock) {
             fileCopy = _fileEntries;
             liveCopy = _liveEntries.ToArray();
+            revision = _revision;
         }
 
         return MergeEntries(fileCopy, liveCopy);
@@ -173,11 +178,9 @@ internal static class LogCollector {
             _liveEntries.Clear();
             _fileEntries.Clear();
             _unseenAlertSeverity = null;
+            _revision++;
         }
-        _dirty = true;
     }
-
-    public static void MarkClean() => _dirty = false;
 
     private static List<Entry> MergeEntries(List<Entry> fileEntries, Entry[] liveEntries) {
         var merged = new List<Entry>(fileEntries.Count + liveEntries.Length);

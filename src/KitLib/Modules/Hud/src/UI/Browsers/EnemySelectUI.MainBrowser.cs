@@ -86,7 +86,7 @@ internal static partial class EnemySelectUI {
 
         state.StatusLabel = new Label { Text = "" };
         state.StatusLabel.AddThemeFontSizeOverride("font_size", 11);
-        state.StatusLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        state.StatusLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         state.StatusLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         dual.MainContent.AddChild(state.StatusLabel);
 

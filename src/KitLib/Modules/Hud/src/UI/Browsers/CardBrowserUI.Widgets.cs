@@ -8,7 +8,7 @@ internal static partial class CardBrowserUI {
     // ── Nav tab colors ──
 
     private static Color ColNavActive => KitLibTheme.Accent;
-    private static Color ColNavInactive => KitLibTheme.Subtle;
+    private static Color ColNavInactive => KitLibTheme.TextPrimary;
     private static Color ColNavHover => KitLibTheme.TextPrimary;
     private static Color ColNavAccent => KitLibTheme.AccentAlpha;
 
@@ -118,17 +118,18 @@ internal static partial class CardBrowserUI {
             CustomMinimumSize = new Vector2(0, 24)
         };
 
-        ApplyFilterChipVisual(btn, buttonPressed ? FilterChipMode.Include : FilterChipMode.Off);
-
-        btn.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
-        btn.AddThemeColorOverride("font_hover_color", KitLibTheme.TextPrimary);
-        btn.AddThemeColorOverride("font_pressed_color", KitLibTheme.TextPrimary);
+        btn.AddThemeColorOverride("font_pressed_color", Colors.White);
+        btn.AddThemeColorOverride("font_hover_pressed_color", Colors.White);
         btn.AddThemeFontSizeOverride("font_size", 11);
+        ApplyFilterChipVisual(btn, buttonPressed ? FilterChipMode.Include : FilterChipMode.Off);
 
         return btn;
     }
 
     private static void ApplyFilterChipVisual(Button chip, FilterChipMode mode) {
+        Color text = mode == FilterChipMode.Off ? KitLibTheme.TextPrimary : Colors.White;
+        chip.AddThemeColorOverride("font_color", text);
+        chip.AddThemeColorOverride("font_hover_color", text);
         switch (mode) {
             case FilterChipMode.Include:
                 chip.AddThemeStyleboxOverride("normal", MakeChipStyleBox(ColChipOn));

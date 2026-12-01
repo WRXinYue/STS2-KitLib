@@ -16,7 +16,7 @@ internal static class BrowserDetailHelpers {
             TooltipText = src.ModId ?? src.Key
         };
         label.AddThemeFontSizeOverride("font_size", 11);
-        label.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        label.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         return label;
     }
 
@@ -37,7 +37,7 @@ internal static class BrowserDetailHelpers {
             VerticalAlignment = VerticalAlignment.Center
         };
         heading.AddThemeFontSizeOverride("font_size", 11);
-        heading.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        heading.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         heading.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(heading);
 

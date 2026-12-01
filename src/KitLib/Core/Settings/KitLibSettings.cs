@@ -15,6 +15,9 @@ public sealed partial class KitLibSettings {
     /// <summary>User accent color for DevMode and ModPanel UI (#RRGGBB).</summary>
     public string AccentColorHex { get; set; } = "#EA9104";
 
+    public bool ExternalLogWindowDocked { get; set; }
+    public int[]? ExternalLogWindowBounds { get; set; }
+
     /// <summary>User-defined hook rules (trigger + conditions + actions).</summary>
     public List<HookEntry> Hooks { get; set; } = [];
 

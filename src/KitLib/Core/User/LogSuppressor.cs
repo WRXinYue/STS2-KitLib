@@ -57,11 +57,12 @@ internal static class LogSuppressor {
     /// Returns true if <paramref name="text"/> matches any <em>enabled</em> suppression rule.
     /// Increments the matched rule's <see cref="Rule.HitCount"/>.
     /// </summary>
-    public static bool IsSuppressed(string text) {
+    public static bool IsSuppressed(string text, bool countHit = true) {
         foreach (var rule in BuiltInRules) {
             if (!rule.Enabled) continue;
             if (text.Contains(rule.Pattern, StringComparison.OrdinalIgnoreCase)) {
-                rule.HitCount++;
+                if (countHit)
+                    rule.HitCount++;
                 return true;
             }
         }

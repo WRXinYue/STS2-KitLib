@@ -285,7 +285,7 @@ internal static class PowerSelectUI {
 
         s.CountLabel = new Label { HorizontalAlignment = HorizontalAlignment.Left };
         s.CountLabel.AddThemeFontSizeOverride("font_size", 11);
-        s.CountLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        s.CountLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         pane.AddChild(s.CountLabel);
 
         mainContent.AddChild(pane);
@@ -376,7 +376,7 @@ internal static class PowerSelectUI {
         // ── Target buttons ──
         var targetHdr = new Label { Text = I18N.T("power.target.label", "Target") };
         targetHdr.AddThemeFontSizeOverride("font_size", 11);
-        targetHdr.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        targetHdr.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         inner.AddChild(targetHdr);
 
         var targetRow = new VBoxContainer();
@@ -403,7 +403,7 @@ internal static class PowerSelectUI {
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         amountLbl.AddThemeFontSizeOverride("font_size", 12);
-        amountLbl.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        amountLbl.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         amountRow.AddChild(amountLbl);
         s.AmountSpin = new SpinBox { MinValue = 1, MaxValue = 999, Value = 1, Step = 1, CustomMinimumSize = new Vector2(88, 28) };
         s.AmountSpin.ValueChanged += v => s.Amount = (int)v;
@@ -495,7 +495,7 @@ internal static class PowerSelectUI {
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         curLbl.AddThemeFontSizeOverride("font_size", 11);
-        curLbl.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        curLbl.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         curHdr.AddChild(curLbl);
 
         var clearBtn = new Button { Text = I18N.T("power.clear_all", "Clear All"), FocusMode = Control.FocusModeEnum.None };
@@ -537,7 +537,7 @@ internal static class PowerSelectUI {
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         autoLbl.AddThemeFontSizeOverride("font_size", 11);
-        autoLbl.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        autoLbl.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         autoHdr.AddChild(autoLbl);
 
         var autoClearBtn = new Button { Text = I18N.T("power.autoApply.clearAll", "Clear All"), FocusMode = Control.FocusModeEnum.None };
@@ -740,7 +740,7 @@ internal static class PowerSelectUI {
         };
         foreach (var st in new[] { "normal", "hover", "pressed", "focus" })
             backBtn.AddThemeStyleboxOverride(st, flat);
-        backBtn.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        backBtn.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         backBtn.AddThemeFontSizeOverride("font_size", 12);
         row.AddChild(backBtn);
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
@@ -774,7 +774,7 @@ internal static class PowerSelectUI {
         s.DetailTypeBadge.AddThemeColorOverride("font_color", typeCol);
 
         s.DetailStackBadge.Text = power.StackType.ToString();
-        s.DetailStackBadge.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        s.DetailStackBadge.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
 
         // ID row
         foreach (var c in s.DetailIdContainer.GetChildren()) ((Node)c).QueueFree();
@@ -828,7 +828,7 @@ internal static class PowerSelectUI {
         if (powers.Length == 0) {
             var none = new Label { Text = I18N.T("power.none_active", "No active powers") };
             none.AddThemeFontSizeOverride("font_size", 11);
-            none.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+            none.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
             s.CurrentPowersList.AddChild(none);
             return;
         }
@@ -993,7 +993,7 @@ internal static class PowerSelectUI {
         if (autoBuffs.Count == 0) {
             var none = new Label { Text = I18N.T("power.autoApply.empty", "No auto-apply rules") };
             none.AddThemeFontSizeOverride("font_size", 11);
-            none.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+            none.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
             s.AutoApplyList.AddChild(none);
             return;
         }
@@ -1033,7 +1033,7 @@ internal static class PowerSelectUI {
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 targetTag.AddThemeFontSizeOverride("font_size", 9);
-                targetTag.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+                targetTag.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
                 row.AddChild(targetTag);
 
                 var toggleBtn = new CheckButton {

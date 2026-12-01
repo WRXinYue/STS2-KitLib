@@ -9,7 +9,7 @@ internal sealed partial class CombatStatRing : Control {
     private const int RingGlyphSize = 12;
     private const float StrokeWidthPx = 2.5f;
 
-    private static readonly Color TrackColor = new(1f, 1f, 1f, 0.30f);
+    private static Color TrackColor => new(KitLibTheme.TextSecondary, 0.35f);
 
     private static Texture2D? _ringTexture;
 

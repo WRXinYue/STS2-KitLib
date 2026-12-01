@@ -8,7 +8,7 @@ internal static partial class RelicBrowserUI {
     // ── Nav / accent colours ──
 
     private static Color ColNavActive => KitLibTheme.Accent;
-    private static Color ColNavInactive => KitLibTheme.Subtle;
+    private static Color ColNavInactive => KitLibTheme.TextPrimary;
     private static Color ColNavHover => KitLibTheme.TextPrimary;
     private static Color ColNavAccent => KitLibTheme.AccentAlpha;
 
@@ -125,9 +125,10 @@ internal static partial class RelicBrowserUI {
         btn.AddThemeStyleboxOverride("hover_pressed", MakeStyle(ColSegOnHover));
         btn.AddThemeStyleboxOverride("focus", MakeStyle(ColSegOff));
 
-        btn.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        btn.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         btn.AddThemeColorOverride("font_hover_color", KitLibTheme.TextPrimary);
-        btn.AddThemeColorOverride("font_pressed_color", KitLibTheme.TextPrimary);
+        btn.AddThemeColorOverride("font_pressed_color", Colors.White);
+        btn.AddThemeColorOverride("font_hover_pressed_color", Colors.White);
         btn.AddThemeFontSizeOverride("font_size", 11);
 
         return btn;

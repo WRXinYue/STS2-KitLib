@@ -9,8 +9,7 @@ namespace KitLib.UI;
 
 /// <summary>
 /// Full-screen rounded frame wrapping the game window on all four sides, so the game reads as a
-/// phone-app-style window floating over the wallpaper: opaque black outside a rounded rect, a 1px
-/// light stroke hugging the inside of the boundary, fully transparent inside.
+/// phone-app-style window floating over the wallpaper, with a themed fill and inner stroke.
 /// </summary>
 /// <remarks>
 /// Purely decorative and input-transparent. Chrome that would land under the frame is pushed inward
@@ -37,14 +36,13 @@ internal static class KitLibScreenFrame {
     /// <summary>Duration of a retract / restore transition, in seconds.</summary>
     internal const float AnimationSeconds = 0.22f;
     /// <summary>Frame fill; the widened left contour bands reuse it so all read as one window edge.</summary>
-    internal static readonly Color FrameColor = new(0f, 0f, 0f, 1f);
-    private static readonly Color EdgeColor = new(1f, 1f, 1f, 0.10f);
+    internal static Color FrameColor => new(ThemeManager.Current.RailBg, 1f);
+    private static Color EdgeColor => ThemeManager.Current.RailBorder;
 
     /// <summary>Node name of the KitLib version stamp drawn on the border's bottom-right stripe.</summary>
     private const string StampNodeName = "KitLibVersionStamp";
     private const string StampFontPath = "res://themes/kreon_regular_shared.tres";
     private const int StampFontSize = 10;
-    private static readonly Color StampColor = new(1f, 1f, 1f, 0.45f);
 
     private static Label? _stamp;
     private static string _stampText = "";
@@ -121,6 +119,8 @@ internal static class KitLibScreenFrame {
             }
 
             BindViewport();
+            ThemeManager.OnThemeChanged -= ApplyTheme;
+            ThemeManager.OnThemeChanged += ApplyTheme;
         }
         catch (Exception ex) {
             MainFile.Logger.Warn($"KitLib screen frame attach failed: {ex.Message}");
@@ -210,7 +210,7 @@ internal static class KitLibScreenFrame {
             if (ResourceLoader.Exists(StampFontPath))
                 _stamp.AddThemeFontOverride("font", GD.Load<Font>(StampFontPath));
             _stamp.AddThemeFontSizeOverride("font_size", StampFontSize);
-            _stamp.AddThemeColorOverride("font_color", StampColor);
+            _stamp.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
             holder.AddChild(_stamp);
         }
 
@@ -485,6 +485,22 @@ internal static class KitLibScreenFrame {
 
         if (_topIsland != null && GodotObject.IsInstanceValid(_topIsland.Material))
             KitLibTopIslandChrome.SyncSize(_topIsland, size);
+    }
+
+    private static void ApplyTheme() {
+        FrameMaterial().SetShaderParameter("frame_color", FrameColor);
+        FrameMaterial().SetShaderParameter("edge_color", EdgeColor);
+        PruneBands();
+        foreach (var (_, material) in _bands) {
+            material.SetShaderParameter("frame_color", FrameColor);
+            material.SetShaderParameter("edge_color", EdgeColor);
+        }
+        if (_topIsland != null && GodotObject.IsInstanceValid(_topIsland.Material)) {
+            _topIsland.Material.SetShaderParameter("tab_color", FrameColor);
+            _topIsland.Material.SetShaderParameter("tab_edge_color", EdgeColor);
+        }
+        if (_stamp != null && GodotObject.IsInstanceValid(_stamp))
+            _stamp.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
     }
 
     private static ShaderMaterial FrameMaterial() {

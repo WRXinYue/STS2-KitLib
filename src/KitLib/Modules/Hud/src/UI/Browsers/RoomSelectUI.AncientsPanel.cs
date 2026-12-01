@@ -36,7 +36,7 @@ internal static partial class RoomSelectUI {
 
         var extStatusLabel = new Label { Text = "", HorizontalAlignment = HorizontalAlignment.Center };
         extStatusLabel.AddThemeFontSizeOverride("font_size", 11);
-        extStatusLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        extStatusLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         extVbox.AddChild(extStatusLabel);
 
         var view = AncientsExtView.List;

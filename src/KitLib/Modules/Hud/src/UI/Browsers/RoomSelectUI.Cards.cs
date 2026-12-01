@@ -223,14 +223,14 @@ internal static partial class RoomSelectUI {
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         descLabel.AddThemeFontSizeOverride("font_size", 11);
-        descLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        descLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         descLabel.MouseFilter = Control.MouseFilterEnum.Ignore;
         textCol.AddChild(descLabel);
 
         hbox.AddChild(textCol);
 
         hbox.AddChild(new TextureRect {
-            Texture = MdiIcon.ChevronRight.Texture(16, KitLibTheme.Subtle),
+            Texture = MdiIcon.ChevronRight.Texture(16, KitLibTheme.TextPrimary),
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             CustomMinimumSize = new Vector2(20, 20),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
@@ -270,7 +270,7 @@ internal static partial class RoomSelectUI {
         };
         foreach (var s in new[] { "normal", "hover", "pressed", "focus" })
             backBtn.AddThemeStyleboxOverride(s, flat);
-        backBtn.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        backBtn.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         backBtn.AddThemeFontSizeOverride("font_size", 12);
         row.AddChild(backBtn);
 

@@ -43,8 +43,8 @@ internal static partial class CombatRingsHud {
     private const float PopDownSeconds = 0.16f;
     private const float PopScale = 1.10f;
 
-    private static readonly Color BandBg = KitLibScreenFrame.FrameColor;
-    private static readonly Color GearWaveColor = new(0.16f, 0.16f, 0.20f, 1f);
+    private static Color BandBg => KitLibScreenFrame.FrameColor;
+    private static Color GearWaveColor => BandBg.Blend(ThemeManager.Current.ButtonBgHover);
 
     // The front bows across the disc's height so the sweep reads as a wave rather than a straight
     // wipe. UV is the disc mask's own coordinate, so sweep and the band are fractions of its width.
@@ -62,8 +62,8 @@ internal static partial class CombatRingsHud {
         }
         """;
 
-    private static readonly Color LabelColor = new(0.86f, 0.87f, 0.92f);
-    private static readonly Color GearColor = new(0.86f, 0.87f, 0.92f);
+    private static Color LabelColor => KitLibTheme.TextPrimary;
+    private static Color GearColor => ThemeManager.Current.IconNormal;
 
     private static Control? _root;
     private static CombatRingBand? _band;
@@ -207,6 +207,8 @@ internal static partial class CombatRingsHud {
 
         CombatStatsTracker.Changed -= OnChanged;
         CombatStatsTracker.Changed += OnChanged;
+        ThemeManager.OnThemeChanged -= ApplyTheme;
+        ThemeManager.OnThemeChanged += ApplyTheme;
         KitLibScreenFrame.RemoveWrapListener(ApplyWrap);
         KitLibScreenFrame.AddWrapListener(ApplyWrap);
         GD.Print("[CombatRings] hud attached");
@@ -289,6 +291,7 @@ internal static partial class CombatRingsHud {
 
     internal static void Detach() {
         CombatStatsTracker.Changed -= OnChanged;
+        ThemeManager.OnThemeChanged -= ApplyTheme;
         KitLibScreenFrame.RemoveWrapListener(ApplyWrap);
         KitLibScreenFrame.SetRightStrokeCut(-1f, -1f);
         _bandSlide?.Stop();
@@ -328,6 +331,16 @@ internal static partial class CombatRingsHud {
 
         _refreshQueued = true;
         Callable.From(Refresh).CallDeferred();
+    }
+
+    private static void ApplyTheme() {
+        if (_band != null && GodotObject.IsInstanceValid(_band))
+            _band.SetBackground(BandBg);
+        if (_gearDisc != null && GodotObject.IsInstanceValid(_gearDisc))
+            _gearDisc.Texture = BuildDiscTexture((int)GearSize, BandBg);
+        if (_gearWave != null && GodotObject.IsInstanceValid(_gearWave))
+            _gearWave.SetShaderParameter("fill", GearWaveColor);
+        Refresh();
     }
 
     // ──────── Refresh ────────
@@ -814,14 +827,19 @@ internal static partial class CombatRingsHud {
         _ => I18N.T("combatStats.ring.score", "Score"),
     };
 
-    private static Color MetricColor(CombatRingMetric metric) => metric switch {
-        CombatRingMetric.Damage => new Color("#E87A64"),
-        CombatRingMetric.Block => new Color("#7AA2E8"),
-        CombatRingMetric.Cards => new Color("#B7B7D8"),
-        CombatRingMetric.Energy => new Color("#E8C864"),
-        CombatRingMetric.Potion => new Color("#6FCF8A"),
-        _ => KitLibTheme.Accent,
-    };
+    private static Color MetricColor(CombatRingMetric metric) {
+        if (metric == CombatRingMetric.Score)
+            return KitLibTheme.Accent;
+        Color color = metric switch {
+            CombatRingMetric.Damage => new Color("#E87A64"),
+            CombatRingMetric.Block => new Color("#7AA2E8"),
+            CombatRingMetric.Cards => new Color("#B7B7D8"),
+            CombatRingMetric.Energy => new Color("#E8C864"),
+            CombatRingMetric.Potion => new Color("#6FCF8A"),
+            _ => KitLibTheme.Accent,
+        };
+        return ThemeManager.IsDarkMode ? color : color.Darkened(0.4f);
+    }
 
     // ──────── Ring widget ────────
 }

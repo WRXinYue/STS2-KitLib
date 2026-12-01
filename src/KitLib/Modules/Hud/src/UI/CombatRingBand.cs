@@ -22,6 +22,14 @@ internal sealed partial class CombatRingBand : Control {
     private readonly TextureRect _backdrop;
     private Vector2I _builtSize;
 
+    internal void SetBackground(Color color) {
+        if (BgColor == color)
+            return;
+        BgColor = color;
+        _builtSize = Vector2I.Zero;
+        Rebuild();
+    }
+
     public CombatRingBand() {
         _backdrop = new TextureRect {
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,

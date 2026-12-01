@@ -216,7 +216,7 @@ internal static partial class EnemySelectUI {
             Text = value,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
-        valueLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        valueLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         valueLabel.AddThemeFontSizeOverride("font_size", 11);
         textBox.AddChild(valueLabel);
         row.AddChild(textBox);
@@ -615,7 +615,7 @@ internal static partial class EnemySelectUI {
             Text = text,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
-        label.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        label.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         label.AddThemeFontSizeOverride("font_size", 11);
         return label;
     }

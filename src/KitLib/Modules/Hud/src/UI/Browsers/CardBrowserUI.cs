@@ -231,7 +231,7 @@ internal static partial class CardBrowserUI {
         sortRow.AddThemeConstantOverride("separation", 6);
 
         sortRow.AddChild(new TextureRect {
-            Texture = MdiIcon.FilterVariant.Texture(18, KitLibTheme.Subtle),
+            Texture = MdiIcon.FilterVariant.Texture(18, KitLibTheme.TextPrimary),
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             CustomMinimumSize = new Vector2(22, 22),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
@@ -270,6 +270,8 @@ internal static partial class CardBrowserUI {
             CustomMinimumSize = new Vector2(180, 0),
             Text = CardBrowserFilterPersistence.LastSearchText
         };
+        s.SearchInput.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
+        s.SearchInput.AddThemeColorOverride("font_placeholder_color", KitLibTheme.TextSecondary);
         sortRow.AddChild(s.SearchInput);
         content.AddChild(sortRow);
 
@@ -286,7 +288,7 @@ internal static partial class CardBrowserUI {
         void AddChipGroupLabel(HBoxContainer row, string groupLabel) {
             var groupLbl = new Label { Text = groupLabel };
             groupLbl.AddThemeFontSizeOverride("font_size", 11);
-            groupLbl.AddThemeColorOverride("font_color", ColSubtle);
+            groupLbl.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
             groupLbl.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             row.AddChild(groupLbl);
         }
@@ -552,7 +554,7 @@ internal static partial class CardBrowserUI {
         // ── Status bar ──
         s.StatusLabel = new Label { Text = "" };
         s.StatusLabel.AddThemeFontSizeOverride("font_size", 12);
-        s.StatusLabel.AddThemeColorOverride("font_color", ColSubtle);
+        s.StatusLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         content.AddChild(s.StatusLabel);
         CardBrowserPerf.Log("open.buildGridShell", phase);
 
@@ -671,7 +673,7 @@ internal static partial class CardBrowserUI {
         };
         foreach (var st in new[] { "normal", "hover", "pressed", "focus" })
             backBtn.AddThemeStyleboxOverride(st, flat);
-        backBtn.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        backBtn.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         backBtn.AddThemeFontSizeOverride("font_size", 12);
         row.AddChild(backBtn);
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
@@ -747,7 +749,7 @@ internal static partial class CardBrowserUI {
             HorizontalAlignment = HorizontalAlignment.Center,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
         };
-        lbl.AddThemeColorOverride("font_color", ColSubtle);
+        lbl.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         container.AddChild(lbl);
     }
 }

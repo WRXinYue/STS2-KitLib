@@ -171,7 +171,7 @@ internal static class EventSelectUI {
         };
         foreach (var s in new[] { "normal", "hover", "pressed", "focus" })
             backBtn.AddThemeStyleboxOverride(s, flat);
-        backBtn.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        backBtn.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         backBtn.AddThemeFontSizeOverride("font_size", 12);
         row.AddChild(backBtn);
 
@@ -233,7 +233,7 @@ internal static class EventSelectUI {
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
         sourceLabel.AddThemeFontSizeOverride("font_size", 10);
-        sourceLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        sourceLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         sourceLabel.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         col.AddChild(sourceLabel);
 
@@ -301,7 +301,7 @@ internal static class EventSelectUI {
     private static Label BuildStatusLabel() {
         var lbl = new Label { HorizontalAlignment = HorizontalAlignment.Center };
         lbl.AddThemeFontSizeOverride("font_size", 11);
-        lbl.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        lbl.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         return lbl;
     }
 }

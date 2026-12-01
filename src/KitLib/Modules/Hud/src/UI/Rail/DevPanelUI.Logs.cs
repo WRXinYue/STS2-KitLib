@@ -18,6 +18,15 @@ internal static partial class DevPanelUI {
 
             LogCollector.RefreshFileSnapshot();
 
+            if (HudTouchSheet.IsMobile) {
+                LogViewerUI.ShowTouchLogs(globalUi, () => RequestCloseBrowserOverlay(
+                    globalUi,
+                    LogCollector.LogViewerRootName,
+                    () => DiscardOverlayImmediate(globalUi, LogCollector.LogViewerRootName)),
+                    expandLogExport, showCombat: true);
+                return;
+            }
+
             var dual = CreateMainOnlyDualOverlay(
                 globalUi,
                 LogCollector.LogViewerRootName,

@@ -237,7 +237,4 @@ internal static class LogSourceColors {
         int b = (int)(c.B * 255f + 0.5f);
         return $"#{r:X2}{g:X2}{b:X2}";
     }
-
-    internal static string DimBbHex(string hex, float amount = 0.18f)
-        => ColorToBbHex(new Color(hex).Darkened(amount));
 }

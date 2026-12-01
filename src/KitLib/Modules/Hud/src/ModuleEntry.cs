@@ -26,6 +26,7 @@ public static class ModuleEntry {
         SettingsStore.Load();
         WirePanelDelegates();
         WireHudChromeDelegates();
+        ExternalLogWindow.Schedule();
         DevToolsModSettingsPage.Register();
         DevToolsMainMenuCornerButtonRegistration.Register();
         RegisterRailTabs();

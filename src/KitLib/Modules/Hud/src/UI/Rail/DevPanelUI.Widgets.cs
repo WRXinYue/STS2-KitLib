@@ -101,7 +101,7 @@ internal static partial class DevPanelUI {
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 6);
         row.AddChild(new TextureRect {
-            Texture = MdiIcon.Magnify.Texture(18, KitLibTheme.Subtle),
+            Texture = MdiIcon.Magnify.Texture(18, KitLibTheme.TextPrimary),
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             CustomMinimumSize = new Vector2(22, 22),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
@@ -111,6 +111,8 @@ internal static partial class DevPanelUI {
             ClearButtonEnabled = true,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
         };
+        input.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
+        input.AddThemeColorOverride("font_placeholder_color", KitLibTheme.TextSecondary);
         row.AddChild(input);
         return (row, input);
     }
@@ -182,7 +184,7 @@ internal static partial class DevPanelUI {
         btn.AddThemeStyleboxOverride("pressed", MakeStyle(KitLibTheme.AccentAlpha));
         btn.AddThemeStyleboxOverride("hover_pressed", MakeStyle(new Color(accent.R, accent.G, accent.B, 0.95f)));
         btn.AddThemeStyleboxOverride("focus", MakeStyle(KitLibTheme.ButtonBgNormal));
-        btn.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        btn.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         btn.AddThemeColorOverride("font_hover_color", KitLibTheme.TextPrimary);
         btn.AddThemeColorOverride("font_pressed_color", KitLibTheme.TextPrimary);
         btn.AddThemeFontSizeOverride("font_size", 11);

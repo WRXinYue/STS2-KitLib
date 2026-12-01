@@ -253,7 +253,7 @@ internal sealed partial class ModPoolFilterDropdown : PanelContainer {
         var includeActive = included.Count > 0;
         var excludeActive = excluded.Count > 0;
         var chipActive = includeActive || excludeActive;
-        var iconColor = chipActive || _hovered ? KitLibTheme.TextPrimary : KitLibTheme.Subtle;
+        var iconColor = chipActive ? Colors.White : KitLibTheme.TextPrimary;
 
         _label.Text = includeActive switch {
             true when included.Count == 1 => included[0].label,

@@ -134,7 +134,7 @@ internal static class CardBrowserRightPanel {
                 HorizontalAlignment = HorizontalAlignment.Center
             };
             infoLabel.AddThemeFontSizeOverride("font_size", 11);
-            infoLabel.AddThemeColorOverride("font_color", ColSubtle);
+            infoLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
             container.AddChild(infoLabel);
         }
 

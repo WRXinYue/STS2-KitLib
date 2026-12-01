@@ -22,7 +22,7 @@ internal static partial class DevPanelUI {
     /// intentionally NOT moved — the band simply covers the left edge of the background, and
     /// right-anchored piles never run off-screen.
     /// </summary>
-    internal const float RailInsetW = BrowserPanelLeft; // 76
+    internal const float RailInsetW = BrowserPanelLeft;
 
     private static SceneTree? _railTree;
     private static bool _railInsetQueued;

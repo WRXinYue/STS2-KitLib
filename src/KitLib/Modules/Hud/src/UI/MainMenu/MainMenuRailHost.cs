@@ -30,9 +30,9 @@ internal static class MainMenuRailHost {
     private const float ContentPadding = 10f;
     private const float LabelFontSize = 11f;
     private const string LabelFontPath = "res://themes/kreon_regular_shared.tres";
-    private static readonly Color HoverBg = new(1f, 1f, 1f, 0.10f);
-    private static readonly Color PressedBg = new(1f, 1f, 1f, 0.16f);
-    private static readonly Color LabelColor = new(0.92f, 0.92f, 0.92f, 0.95f);
+    private static Color HoverBg => KitLibTheme.ButtonBgHover;
+    private static Color PressedBg => ThemeManager.Current.IconActiveBg;
+    private static Color LabelColor => KitLibTheme.TextPrimary;
     private static Font? _labelFont;
     private static bool _labelFontProbed;
 
@@ -242,6 +242,8 @@ internal static class MainMenuRailHost {
         root.AddChild(timer);
 
         mainMenu.AddChild(root);
+        ThemeManager.OnThemeChanged -= ApplyTheme;
+        ThemeManager.OnThemeChanged += ApplyTheme;
         mainMenu.MoveChild(root, Math.Max(0, mainMenu.GetChildCount() - 1));
         MainFile.Logger.Info("KitLib main-menu rail attached.");
         // Registered so a Ctrl+B wrap retract carries this rail out and back in with the window edge.
@@ -444,6 +446,20 @@ internal static class MainMenuRailHost {
         button.AddThemeStyleboxOverride("pressed", Style(PressedBg));
         button.AddThemeStyleboxOverride("focus", Style(Colors.Transparent));
         button.AddThemeStyleboxOverride("disabled", Style(Colors.Transparent));
+    }
+
+    private static void ApplyTheme() {
+        if (_indicator != null && GodotObject.IsInstanceValid(_indicator) &&
+            _indicator.GetThemeStylebox("panel") is StyleBoxFlat indicatorStyle)
+            indicatorStyle.BgColor = ThemeManager.Current.IconActiveBg;
+        foreach (var button in _railButtons) {
+            if (!GodotObject.IsInstanceValid(button))
+                continue;
+            button.AddThemeColorOverride("font_color", LabelColor);
+            button.AddThemeColorOverride("font_hover_color", LabelColor);
+            button.AddThemeColorOverride("font_pressed_color", LabelColor);
+            ApplyButtonStyle(button);
+        }
     }
 
     private static void RefreshButtons(
@@ -794,6 +810,7 @@ internal static class MainMenuRailHost {
     private static void Detach() => ResetStatics();
 
     private static void ResetStatics() {
+        ThemeManager.OnThemeChanged -= ApplyTheme;
         KitLibScreenFrame.RemoveWrapListener(ApplyMenuWrap);
         _presenceSlide?.Stop();
         _presenceSlide = null;

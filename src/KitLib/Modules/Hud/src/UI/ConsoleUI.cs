@@ -15,11 +15,24 @@ internal static class ConsoleUI {
     public static void Show(NGlobalUi globalUi) {
         Remove(globalUi);
 
-        var dual = DevPanelUI.CreateMainOnlyDualOverlay(
-            globalUi, RootName, PanelW, () => Remove(globalUi));
-        var vbox = dual.MainContent;
+        bool touch = HudTouchSheet.IsMobile;
+        DevPanelUI.DualColumnOverlayHandle? dual = null;
+        VBoxContainer vbox;
+        if (touch) {
+            (_, vbox) = HudTouchSheet.Create(globalUi, RootName, () => Remove(globalUi));
+        }
+        else {
+            dual = DevPanelUI.CreateMainOnlyDualOverlay(globalUi, RootName, PanelW, () => Remove(globalUi));
+            vbox = dual.MainContent;
+        }
 
         BuildNavTab(vbox);
+        if (touch) {
+            var close = new Button { Text = I18N.T("log.close", "Close"), CustomMinimumSize = new Vector2(0, 40) };
+            close.Pressed += () => Remove(globalUi);
+            vbox.AddChild(close);
+        }
+        AddCommandInput(vbox);
 
         var (searchRow, searchInput) = DevPanelUI.CreateSearchRow(I18N.T("console.search", "Filter commands..."));
         vbox.AddChild(searchRow);
@@ -44,8 +57,60 @@ internal static class ConsoleUI {
         PopulateCommands(listBox, "");
         searchInput.TextChanged += filter => PopulateCommands(listBox, filter);
 
-        dual.AttachToScene();
-        searchInput.GrabFocus();
+        dual?.AttachToScene();
+        if (!touch)
+            searchInput.GrabFocus();
+    }
+
+    private static void AddCommandInput(VBoxContainer parent) {
+        var row = new HBoxContainer();
+        parent.AddChild(row);
+        var command = new LineEdit {
+            PlaceholderText = I18N.T("console.input", "Enter a command"),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            CustomMinimumSize = new Vector2(0, 40),
+        };
+        row.AddChild(command);
+        var run = new Button { Text = I18N.T("console.execute", "Run") };
+        row.AddChild(run);
+        var result = new Label {
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MaxLinesVisible = 3,
+            Visible = false,
+        };
+        parent.AddChild(result);
+        void Submit(string raw) {
+            if (string.IsNullOrWhiteSpace(raw))
+                return;
+            bool submitted;
+            bool success;
+            string message;
+            try {
+                submitted = _bridge.TryExecute(raw, out message, out success);
+            }
+            catch (Exception ex) {
+                submitted = false;
+                success = false;
+                message = ex.Message;
+            }
+            if (submitted) {
+                MainFile.Logger.Info($"> {raw.Trim()}");
+                if (success)
+                    MainFile.Logger.Info(message);
+                else
+                    MainFile.Logger.Warn(message);
+            }
+            if (!GodotObject.IsInstanceValid(result) || !result.IsInsideTree())
+                return;
+            result.Text = message;
+            result.Visible = true;
+            if (submitted && success)
+                command.Clear();
+            if (HudTouchSheet.IsMobile)
+                command.ReleaseFocus();
+        }
+        run.Pressed += () => Submit(command.Text);
+        command.TextSubmitted += Submit;
     }
 
     public static void Remove(NGlobalUi globalUi) {

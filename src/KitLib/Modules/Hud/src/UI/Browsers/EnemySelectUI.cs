@@ -87,7 +87,7 @@ internal static partial class EnemySelectUI {
                 VerticalAlignment = VerticalAlignment.Center,
                 MouseFilter = Control.MouseFilterEnum.Ignore
             };
-            fallback.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+            fallback.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
             fallback.Position = new Vector2(totalWidth / 2 - 40, viewport.Size.Y / 2 - 10);
             viewport.AddChild(fallback);
         }

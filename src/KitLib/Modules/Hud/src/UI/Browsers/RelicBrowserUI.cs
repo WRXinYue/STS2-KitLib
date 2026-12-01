@@ -190,7 +190,7 @@ internal static partial class RelicBrowserUI {
         searchRow.AddThemeConstantOverride("separation", 6);
 
         searchRow.AddChild(new TextureRect {
-            Texture = MdiIcon.Magnify.Texture(18, KitLibTheme.Subtle),
+            Texture = MdiIcon.Magnify.Texture(18, KitLibTheme.TextPrimary),
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             CustomMinimumSize = new Vector2(22, 22),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
@@ -229,7 +229,7 @@ internal static partial class RelicBrowserUI {
             chipRow.AddThemeConstantOverride("separation", 4);
 
             var filterIcon = new TextureRect {
-                Texture = MdiIcon.FilterVariant.Texture(16, KitLibTheme.Subtle),
+                Texture = MdiIcon.FilterVariant.Texture(16, KitLibTheme.TextPrimary),
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 CustomMinimumSize = new Vector2(18, 18),
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
@@ -290,7 +290,7 @@ internal static partial class RelicBrowserUI {
         // ── Status bar ──
         s.StatusLabel = new Label { Text = "" };
         s.StatusLabel.AddThemeFontSizeOverride("font_size", 12);
-        s.StatusLabel.AddThemeColorOverride("font_color", ColSubtle);
+        s.StatusLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         content.AddChild(s.StatusLabel);
 
         // ── Wire up ──
@@ -363,7 +363,7 @@ internal static partial class RelicBrowserUI {
         };
         foreach (var st in new[] { "normal", "hover", "pressed", "focus" })
             backBtn.AddThemeStyleboxOverride(st, flat);
-        backBtn.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        backBtn.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         backBtn.AddThemeFontSizeOverride("font_size", 12);
         row.AddChild(backBtn);
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
@@ -603,7 +603,7 @@ internal static partial class RelicBrowserUI {
             HorizontalAlignment = HorizontalAlignment.Center,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
         };
-        lbl.AddThemeColorOverride("font_color", ColSubtle);
+        lbl.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         container.AddChild(lbl);
     }
 }

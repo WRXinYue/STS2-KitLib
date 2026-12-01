@@ -21,7 +21,7 @@ internal static partial class DevPanelUI {
 
     internal static Control? TryGetRailRoot(NGlobalUi? globalUi = null) =>
         globalUi != null ? ((Node)globalUi).GetNodeOrNull<Control>(RootName) : null;
-    private const float RailW = 52f;
+    private const float RailW = 44f;
     private const float IconBtnSize = KitLibRailChrome.IconButtonSize;
     /// <summary>Raster size of a rail glyph inside the 36px row. Every rail paint path (first build,
     /// tint refresh, log-alert blink) must use this one value: when they disagree the rail renders a
@@ -31,11 +31,10 @@ internal static partial class DevPanelUI {
     private const int Radius = 14;
 
     // ── Panel geometry (shared by browser panels) ──
-    // BrowserPanelLeft (= RailInsetW) is the single push amount: game content is shifted right
-    // by this, so its new left edge, the rail's right edge, and the panel's left origin all align at 76.
-    public const float BrowserRailLeft = KitLibRailChrome.RailLeft;
+    // Center the icon column within the full width of the black rail backdrop.
+    public const float BrowserPanelLeft = 64f;
+    public const float BrowserRailLeft = (BrowserPanelLeft - RailW) / 2f;
     public const float BrowserRailW = RailW;
-    public const float BrowserPanelLeft = BrowserRailLeft + BrowserRailW;   // 76f
     public const float BrowserPanelRight = 24f;
     public const int BrowserOverlayZIndex = 1250;
     /// <summary>Left rail chrome — above browser slide-ins.</summary>
@@ -122,9 +121,9 @@ internal static partial class DevPanelUI {
     // ── Colour palette — delegates to active theme ──
     private static Color ColRailBg => ThemeManager.Current.RailBg;
     private static Color ColRailBorder => ThemeManager.Current.RailBorder;
-    private static Color ColIconNormal => ThemeManager.Current.IconNormal;
+    private static Color ColIconNormal => KitLibTheme.TextPrimary;
     private static Color ColIconHover => ThemeManager.Current.IconHover;
-    private static Color ColIconActive => KitLibTheme.Accent;
+    private static Color ColIconActive => KitLibTheme.TextPrimary;
     private static Color ColIconDisabled => new(0.55f, 0.55f, 0.55f, 0.85f);
     private static Color ColIconActiveBg => ThemeManager.Current.IconActiveBg;
     private static Color ColOverlayBg => KitLibTheme.PanelBg;
@@ -216,10 +215,10 @@ internal static partial class DevPanelUI {
             MouseFilter = Control.MouseFilterEnum.Stop,
             AnchorLeft = 0,
             AnchorRight = 0,
-            AnchorTop = 0.15f,
+            AnchorTop = 0.035f,
             AnchorBottom = 0.85f,
             OffsetLeft = BrowserRailLeft,
-            OffsetRight = BrowserPanelLeft,
+            OffsetRight = BrowserRailLeft + RailW,
             OffsetTop = 0,
             OffsetBottom = 0
         };
@@ -229,6 +228,7 @@ internal static partial class DevPanelUI {
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             SizeFlagsVertical = Control.SizeFlags.ExpandFill
         };
+        railWrapper.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         // Sliding indicator (drawn behind buttons, rounded corners)
         var railIndicator = new Panel {
@@ -402,7 +402,7 @@ internal static partial class DevPanelUI {
 
         if (rail != null) {
             // Slide fully off screen as the wrap retracts; the rail's right edge lands on x=0 at t=0.
-            float left = BrowserRailLeft - (1f - t) * BrowserPanelLeft;
+            float left = BrowserRailLeft - (1f - t) * (BrowserRailLeft + RailW);
             rail.OffsetLeft = left;
             rail.OffsetRight = left + RailW;
             // Stay visible through the retract so the slide is seen, then hide once fully off screen.
@@ -526,11 +526,11 @@ internal static partial class DevPanelUI {
             _railTaperEndY, _railTaperCurve);
     }
 
-    // Same taper shape as the main-menu rail, so both strips bend back identically.
+    // Keep the bend close to the last icon while preserving a smooth transition to the frame.
     private const float BandStepClearance = 6f;
-    private const float BandStepCurveRatio = 0.5f;
-    private const float BandStepCurveMin = 140f;
-    private const float BandStepCurveMax = 200f;
+    private const float BandStepCurveRatio = 0.25f;
+    private const float BandStepCurveMin = 60f;
+    private const float BandStepCurveMax = 100f;
 
     /// <summary>
     /// <para xml:lang="en">Where this rail's widened strip bends back onto the frame's own edge: just past the last

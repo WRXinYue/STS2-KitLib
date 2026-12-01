@@ -199,7 +199,7 @@ internal static partial class EnemySelectUI {
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         statusLabel.AddThemeFontSizeOverride("font_size", 11);
-        statusLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        statusLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
 
         return (listRegion, scroll, list, statusLabel);
     }
@@ -345,7 +345,7 @@ internal static partial class EnemySelectUI {
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         monstersLabel.AddThemeFontSizeOverride("font_size", 11);
-        monstersLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        monstersLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         vbox.AddChild(monstersLabel);
 
         var (viewportContainer, viewport) = CreatePreviewViewport(0, bandHeight);

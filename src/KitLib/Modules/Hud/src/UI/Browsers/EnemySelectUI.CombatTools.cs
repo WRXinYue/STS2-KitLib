@@ -89,7 +89,7 @@ internal static partial class EnemySelectUI {
         nameLabel.AddThemeFontSizeOverride("font_size", 12);
         textBox.AddChild(nameLabel);
         var hpLabel = new Label { Text = hp };
-        hpLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        hpLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         hpLabel.AddThemeFontSizeOverride("font_size", 11);
         textBox.AddChild(hpLabel);
         row.AddChild(textBox);

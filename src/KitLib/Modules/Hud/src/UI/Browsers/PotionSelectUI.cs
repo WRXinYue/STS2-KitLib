@@ -54,7 +54,7 @@ internal static class PotionSelectUI {
     private static Color ColNavActive => KitLibTheme.Accent;
     private static Color ColNavAccent => KitLibTheme.AccentAlpha;
     private static Color ColSubtle => KitLibTheme.Subtle;
-    private static Color ColNavInactive => KitLibTheme.Subtle;
+    private static Color ColNavInactive => KitLibTheme.TextPrimary;
     private static Color ColNavHover => KitLibTheme.TextPrimary;
     private static Color ColSegOff => KitLibTheme.ButtonBgNormal;
     private static Color ColSegHover => KitLibTheme.ButtonBgHover;
@@ -189,7 +189,7 @@ internal static class PotionSelectUI {
         var searchRow = new HBoxContainer();
         searchRow.AddThemeConstantOverride("separation", 6);
         searchRow.AddChild(new TextureRect {
-            Texture = MdiIcon.Magnify.Texture(18, KitLibTheme.Subtle),
+            Texture = MdiIcon.Magnify.Texture(18, KitLibTheme.TextPrimary),
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             CustomMinimumSize = new Vector2(22, 22),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
@@ -210,7 +210,7 @@ internal static class PotionSelectUI {
             var chipRow = new HBoxContainer();
             chipRow.AddThemeConstantOverride("separation", 4);
             chipRow.AddChild(new TextureRect {
-                Texture = MdiIcon.FilterVariant.Texture(16, KitLibTheme.Subtle),
+                Texture = MdiIcon.FilterVariant.Texture(16, KitLibTheme.TextPrimary),
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 CustomMinimumSize = new Vector2(18, 18),
                 SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
@@ -269,7 +269,7 @@ internal static class PotionSelectUI {
         // ── Status bar ──
         s.StatusLabel = new Label { Text = "" };
         s.StatusLabel.AddThemeFontSizeOverride("font_size", 12);
-        s.StatusLabel.AddThemeColorOverride("font_color", ColSubtle);
+        s.StatusLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         content.AddChild(s.StatusLabel);
 
         // ── Wire up ──
@@ -551,7 +551,7 @@ internal static class PotionSelectUI {
         };
         foreach (var st in new[] { "normal", "hover", "pressed", "focus" })
             backBtn.AddThemeStyleboxOverride(st, flat);
-        backBtn.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        backBtn.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         backBtn.AddThemeFontSizeOverride("font_size", 12);
         row.AddChild(backBtn);
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
@@ -834,9 +834,10 @@ internal static class PotionSelectUI {
         btn.AddThemeStyleboxOverride("pressed", MakeStyle(ColSegOn));
         btn.AddThemeStyleboxOverride("hover_pressed", MakeStyle(ColSegOnHover));
         btn.AddThemeStyleboxOverride("focus", MakeStyle(ColSegOff));
-        btn.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        btn.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         btn.AddThemeColorOverride("font_hover_color", KitLibTheme.TextPrimary);
-        btn.AddThemeColorOverride("font_pressed_color", KitLibTheme.TextPrimary);
+        btn.AddThemeColorOverride("font_pressed_color", Colors.White);
+        btn.AddThemeColorOverride("font_hover_pressed_color", Colors.White);
         btn.AddThemeFontSizeOverride("font_size", 11);
         return btn;
     }
@@ -872,7 +873,7 @@ internal static class PotionSelectUI {
             HorizontalAlignment = HorizontalAlignment.Center,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter
         };
-        lbl.AddThemeColorOverride("font_color", ColSubtle);
+        lbl.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         container.AddChild(lbl);
     }
 

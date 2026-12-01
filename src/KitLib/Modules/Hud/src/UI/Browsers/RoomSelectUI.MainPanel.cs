@@ -70,7 +70,7 @@ internal static partial class RoomSelectUI {
 
         var statusLabel = new Label { Text = "", HorizontalAlignment = HorizontalAlignment.Center };
         statusLabel.AddThemeFontSizeOverride("font_size", 11);
-        statusLabel.AddThemeColorOverride("font_color", KitLibTheme.Subtle);
+        statusLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
         mainVbox.AddChild(statusLabel);
 
         foreach (var entry in Rooms)
