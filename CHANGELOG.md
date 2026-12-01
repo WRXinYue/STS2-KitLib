@@ -8,6 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.53.0] - 2026-12-02
+
+### Added
+
+- **External log window** — Open logs in a separate resizable desktop window with ANSI colours and the same filters as the in-game viewer. The window remembers its position and size.
+- **In-game console** — Run commands directly from the command panel. On mobile, logs and command entry open in a touch-friendly bottom sheet with room for the on-screen keyboard.
+
+### Changed
+
+- **HUD appearance** — Narrowed the in-run sidebar, aligned its icons, and made the frame, combat indicators and panel text follow the selected theme.
+- **Log viewer** — Refreshed the in-game layout and improved access to copy and follow controls.
+- **Game compatibility** — Updated support for Slay the Spire 2 v0.114.0.
+
 ## [0.52.1] - 2026-11-19
 
 ### Fixed
