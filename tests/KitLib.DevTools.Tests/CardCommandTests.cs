@@ -20,6 +20,8 @@ public class CardCommandTests {
     }
 
     [Theory]
+    [InlineData("/add card BASH --deck --temporary")]
+    [InlineData("/add card BASH --temporary --永久")]
     [InlineData("/add card")]
     [InlineData("/add card --draw")]
     [InlineData("/add card BASH --hand --牌组")]
@@ -38,5 +40,18 @@ public class CardCommandTests {
         (string, string)[] cards = [("MOD_BASH", "痛击"), ("BASH", "痛击"), ("OTHER", "Bash")];
         Assert.Equal("BASH", CardCommand.Match(cards, "card.bash").First().Id);
         Assert.Equal(2, CardCommand.Match(cards, "痛击").Count());
+    }
+
+    [Fact]
+    public void PickerReplacesPileAndPreservesOptions() {
+        var initial = CardCommand.Parse("/add card Double Tap --临时 --数量 3 --升级")!;
+        foreach (var pile in CardCommand.Piles) {
+            var next = initial.WithFlag("--" + pile)!;
+            Assert.Equal(initial with { Target = pile, Permanent = pile == "deck" }, CardCommand.Parse(next.Format()));
+        }
+        var deck = initial.SwitchPile("deck");
+        Assert.Null(deck.WithFlag("--temporary"));
+        Assert.Equal(initial, deck.SwitchPile("hand"));
+        Assert.True(initial.WithFlag("--permanent")!.SwitchPile("draw").Permanent);
     }
 }
