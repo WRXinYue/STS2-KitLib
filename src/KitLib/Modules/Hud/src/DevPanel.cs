@@ -116,6 +116,10 @@ internal static class DevPanel {
     }
 
     internal static void OpenCards() {
+        if (_globalUi != null && TryDismissCurrent()) CommandPalette.OpenPage(_globalUi, "cards");
+    }
+
+    internal static void OpenAdvancedCards() {
         if (!TryDismissCurrent()) return;
         KitLibState.ActivePanel = ActivePanel.Cards;
 
@@ -222,11 +226,7 @@ internal static class DevPanel {
     }
 
     internal static void OpenEnemyIntent() {
-        if (_globalUi == null) return;
-        TryDismissCurrent();
-        KitLibState.ActivePanel = ActivePanel.EnemyIntent;
-
-        EnemyIntentUI.Show(_globalUi);
+        if (_globalUi != null && TryDismissCurrent()) CommandPalette.OpenPage(_globalUi, "intent");
     }
 
     internal static void OpenLogExport() => OpenLogs(expandLogExport: true);
