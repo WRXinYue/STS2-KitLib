@@ -137,6 +137,7 @@ class Adapters(unittest.TestCase):
         row = dict(result=1, publishedfileid="781", consumer_app_id=steam.STS2_STEAM_APP_ID, creator="456", title="KitLib")
         fetch.return_value = dict(response=dict(publishedfiledetails=[row]))
         steam.preflight(self.meta)
+        request.assert_called_with("https://steamcommunity.com/sharedfiles/filedetails/changelog/781", retry=True)
         row["creator"] = "111"
         with self.assertRaises(ReleaseError):
             steam.preflight(self.meta)
