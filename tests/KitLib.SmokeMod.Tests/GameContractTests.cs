@@ -19,6 +19,15 @@ public sealed class GameContractTests {
             p => p.Name == "shouldSave" && p.ParameterType.Name == "Boolean");
         Assert.Equal("Void", Method("Saves.Managers.ProgressSaveManager", "SaveProgress").ReturnType.Name);
         Assert.Equal("Task", Method("Nodes.NGame", "ReturnToMainMenu").ReturnType.Name);
+        var progress = Assert.Single(Type("Saves.SaveManager").Properties, p => p.Name == "Progress");
+        Assert.Equal("ProgressState", progress.PropertyType.Name);
+        Assert.True(progress.GetMethod?.IsPublic);
+        Assert.True(progress.SetMethod?.IsPublic);
+        Assert.True(Assert.Single(Type("Saves.ProgressState").Properties, p => p.Name == "EnableFtues").SetMethod?.IsPublic);
+        Assert.Equal("SerializableProgress", Method("Saves.ProgressState", "ToSerializable").ReturnType.Name);
+        Assert.Equal(new[] { "SerializableProgress", "DeserializationContext" },
+            Method("Saves.ProgressState", "FromSerializable").Parameters.Select(p => p.ParameterType.Name));
+        Assert.Equal("Void", Method("Runs.RunManager", "CleanUp").ReturnType.Name);
         string[] merchants = beta ? ["NStandardMerchantRoom", "NBlitzMerchantRoom"] : ["NMerchantRoom"];
         foreach (var merchant in merchants)
             Assert.False(Method("Nodes.Rooms." + merchant, "OpenInventory").IsAbstract);

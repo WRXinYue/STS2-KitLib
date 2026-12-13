@@ -98,7 +98,7 @@ public static class KitLibState {
 
     // Playback can release its input lock before the game finishes writing
     // the previous run. Keep this protection until RunManager.CleanUp returns.
-    internal static bool InReplayRun { get; set; }
+    internal static bool InReplayRun => ReplayProgress.Active;
 
     internal static bool CanProtectDevRun =>
         KitLibHarmony.HasPatch(typeof(Patches.DevRunDisableSavePatch))
