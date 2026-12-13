@@ -2,6 +2,10 @@
   <Import Project="$(RepoRoot)eng\KitLib.Core.Compile.props" />
   <Import Project="$(RepoRoot)eng\KitLib.RuntimeDeps.props" />
 
+  <ItemGroup>
+    <AssemblyMetadata Include="KitLib.Sts2Target" Value="$(KitLibSts2PinnedVersion)" />
+  </ItemGroup>
+
   <PropertyGroup>
     <GodotProjectDir>$(MSBuildThisFileDirectory).no-godot</GodotProjectDir>
     <DefaultItemExcludes>$(DefaultItemExcludes);packages/**;**/.godot/**;icons/**;extern/**;tools/**;mods/**;src/KitLib/Abstractions/**</DefaultItemExcludes>

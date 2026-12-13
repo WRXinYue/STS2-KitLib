@@ -107,7 +107,7 @@ internal static class SatelliteModuleLoader {
 
     static bool TryLoadModule(string modDir, ModuleSpec spec, IReadOnlyDictionary<string, bool> enabled) {
         if (!Sts2RuntimeProfile.AllowHighRiskModules && spec.ModuleId == ModuleIds.Dev) {
-            LogModuleSkip(spec.ModuleId, $"unsupported STS2 version {Sts2RuntimeProfile.RawVersion ?? "?"}.");
+            LogModuleSkip(spec.ModuleId, $"unverified STS2 version {Sts2RuntimeProfile.RawVersion ?? "?"}.");
             return false;
         }
 
