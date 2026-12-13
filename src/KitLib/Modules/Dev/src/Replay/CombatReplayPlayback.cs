@@ -505,11 +505,18 @@ internal static class CombatReplayPlayback {
             TryPlay(path, tree, out _);
     }
 
-    internal static void ExitToMainMenu() {
+    internal static void StopForMainMenu() {
+        if (!_active && !_runSession)
+            return;
         _seeking = false;
         ReplayDispatcher.SetSeeking(false);
         Stop();
         KitLibState.OnRunEnded();
+        RunOverlay.HideForMainMenu();
+    }
+
+    internal static void ExitToMainMenu() {
+        StopForMainMenu();
         var game = NGame.Instance;
         if (game == null)
             return;

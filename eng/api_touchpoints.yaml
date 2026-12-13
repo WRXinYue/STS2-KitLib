@@ -548,6 +548,7 @@ touchpoints:
     member: ReturnToMainMenu
     kind: method
     sources:
+      - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Replay/ReplayInputGuardPatch.cs
       - src/KitLib/Modules/Hud/src/Patches/DevPanelPatches.cs
 
   - id: NGame.StartNewSingleplayerRun
