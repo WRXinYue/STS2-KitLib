@@ -72,6 +72,8 @@ python3 scripts/release_cli.py status
 
 所有待处理渠道先完成只读检查，再并行使用经校验的独立副本。GitHub 使用现有 Tag，确认 ZIP 与 Manifest 远端摘要。Nexus 核对团队、目标文件和历史版本，按分片上传同一 ZIP 并核对新版本 ID。长说明回退为版本和指向该提交的日志链接。Steam 确认应用、所有者和历史版本，使用相同的解包文件，并在上传后轮询最新更新记录。工具返回成功但记录不可见时归为未知。网络读取和可重复的分片 PUT 至多三次，公开写入不自动重试。GitHub 创建限时 600 秒，Steam 上传 900 秒，Nexus 每次请求限时并限制处理轮询次数。
 
+Nexus 团队成员身份能确认目标归属，服务端仍可能拒绝具体写操作。Steam 更新记录可见与内容审核通过是两项独立结果。支持 `status` 的官方上传器可用 `ModUploader status -w WORKSPACE` 检查审核进度。请将已复验的 `payload/workshop` 原样复制到临时目录作为 `WORKSPACE`。没有上传记录文件时，工具根据相同的内容目录计算查询键。详见 [Nexus 团队接口](https://github.com/Nexus-Mods/Vortex/blob/master/packages/nexus-api-v3/schema/openapi.yaml#L704-L728)和 [Steam 审核查询实现](https://github.com/megacrit/sts2-mod-uploader/blob/main/src/StatusCommand.cs#L31-L50)。
+
 ## 失败恢复
 
 | 状态 | 动作 |

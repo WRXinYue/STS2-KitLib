@@ -150,7 +150,7 @@ def nexus_description(root, version, notes):
     if len(description.encode("utf-16-le")) > 510:
         description = (
             f"KitLib v{version} · Stable {VARIANT_TARGETS[0][0]} / Beta {VARIANT_TARGETS[1][0]}\n"
-            f"Release notes / 更新日志: https://github.com/{REPO}/blob/{git(root,'rev-parse','HEAD')}/CHANGELOG.md"
+            f"Release notes / 更新日志: https://github.com/{REPO}/blob/{git(root, 'rev-parse', 'HEAD')}/CHANGELOG.md"
         )
     return description
 
