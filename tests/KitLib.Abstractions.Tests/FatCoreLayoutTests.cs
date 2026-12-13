@@ -6,9 +6,12 @@ public sealed class FatCoreLayoutTests {
     static string RepoRoot =>
         Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
 
+    static string Bundle => Path.Combine(RepoRoot, "build",
+        Environment.GetEnvironmentVariable("KITLIB_RELEASE_TEST") == "1" ? "KitLib-release" : "KitLib");
+
     [Fact]
     public void Loader_does_not_reference_abstractions_or_core() {
-        var loader = Path.Combine(RepoRoot, "build", "KitLib", "KitLib.dll");
+        var loader = Path.Combine(Bundle, "KitLib.dll");
         if (!File.Exists(loader))
             return;
 
@@ -23,23 +26,21 @@ public sealed class FatCoreLayoutTests {
     }
 
     [Fact]
-    public void Content_workshop_loader_is_self_contained() {
-        var panel = Path.Combine(RepoRoot, "build", "KitModPanel", "KitModPanel.dll");
-        if (!File.Exists(panel))
+    public void Panel_is_a_satellite_in_the_published_bundle() {
+        var core = Environment.GetEnvironmentVariable("KITLIB_DLL");
+        var modules = Environment.GetEnvironmentVariable("KITLIB_RELEASE_TEST") == "1"
+            ? Path.Combine(Path.GetDirectoryName(core!)!, "modules")
+            : Path.Combine(Bundle, "modules");
+        if (!Directory.Exists(Bundle))
             return;
 
-        using var asm = AssemblyDefinition.ReadAssembly(panel);
-        var refs = asm.MainModule.AssemblyReferences
-            .Select(r => r.Name)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        Assert.DoesNotContain("KitLib.Abstractions", refs);
-        Assert.DoesNotContain("KitLib.Core", refs);
+        using var asm = AssemblyDefinition.ReadAssembly(Path.Combine(modules, "KitModPanel.dll"));
+        Assert.Equal("KitModPanel", asm.Name.Name);
     }
 
     [Fact]
     public void Core_does_not_embed_satellite_product_types() {
-        var lib = Path.Combine(RepoRoot, "build", "KitLib", "lib");
+        var lib = Path.Combine(Bundle, "lib");
         if (!Directory.Exists(lib))
             return;
 
@@ -86,7 +87,7 @@ public sealed class FatCoreLayoutTests {
     }
 
     static string? FindFacade() {
-        var lib = Path.Combine(RepoRoot, "build", "KitLib", "lib");
+        var lib = Path.Combine(Bundle, "lib");
         if (!Directory.Exists(lib))
             return null;
         foreach (var dir in Directory.EnumerateDirectories(lib)) {

@@ -373,13 +373,11 @@ current machine and records `STS2_MOD_UPLOADER` in `.env`:
 
 ```bash
 python3 scripts/setup_steam_uploader.py --write-env   # one-time
-python3 scripts/release_cli.py steam
+python3 scripts/release_cli.py publish --channels steam --dry-run
 ```
 
-Steam must be running and signed in: the uploader talks to Steam's client API, not a web
-endpoint. `python3 scripts/publish_steam.py sync` only stages `build/dist/workshop/`;
-`release_cli.py steam` stages and uploads. Pass `--version v0.2.0 --force` to
-`setup_steam_uploader.py` when needed.
+This previews a previously frozen KitLib build. See `RELEASE.md` for the build and authorized upload procedure.
+Steam must be running and signed in as the item owner for remote preflight and upload.
 :::
 
 ::: zh-CN
@@ -389,13 +387,11 @@ endpoint. `python3 scripts/publish_steam.py sync` only stages `build/dist/worksh
 
 ```bash
 python3 scripts/setup_steam_uploader.py --write-env   # 只需一次
-python3 scripts/release_cli.py steam
+python3 scripts/release_cli.py publish --channels steam --dry-run
 ```
 
-上传时需要 Steam 正在运行且已登录：上传器走 Steam 客户端 API，不是网页接口。
-`python3 scripts/publish_steam.py sync` 只准备 `build/dist/workshop/`，
-`release_cli.py steam` 会先准备再上传。
-需要时可用 `setup_steam_uploader.py --version v0.2.0 --force` 重装。
+该命令只预览已冻结的 KitLib 构建。构建和授权上传流程见 `RELEASE.md`。
+预检和上传时需要 Steam 正在运行，并登录条目所有者账号。
 :::
 
 ## See also{lang="en"}

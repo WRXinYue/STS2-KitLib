@@ -4,10 +4,10 @@ namespace KitLib.Abstractions.Tests;
 
 public sealed class SatelliteModuleLoadPolicyTests {
     [Fact]
-    public void Default_toggles_enable_panel_only() {
+    public void Default_toggles_enable_panel_and_hud() {
         var defaults = SatelliteModuleLoadPolicy.GetDefaultToggles(mobileDefaults: false);
         Assert.True(defaults[KitLibModuleIds.Hud]);
-        Assert.False(defaults[KitLibModuleIds.Ai]);
+        Assert.True(defaults[KitLibModuleIds.ModPanel]);
         Assert.False(defaults[KitLibModuleIds.Dev]);
     }
 
@@ -15,17 +15,16 @@ public sealed class SatelliteModuleLoadPolicyTests {
     public void Default_toggles_enable_all_optional_modules_on_mobile() {
         var defaults = SatelliteModuleLoadPolicy.GetDefaultToggles(mobileDefaults: true);
         Assert.True(defaults[KitLibModuleIds.Hud]);
-        Assert.True(defaults[KitLibModuleIds.Ai]);
+        Assert.True(defaults[KitLibModuleIds.ModPanel]);
         Assert.True(defaults[KitLibModuleIds.Dev]);
     }
 
     [Fact]
-    public void ResolveEnabled_does_not_include_product_entry_modpanel() {
+    public void ResolveEnabled_includes_panel_and_hud_without_in_process_modules() {
         var resolved = SatelliteModuleLoadPolicy.ResolveEnabled(
             SatelliteModuleLoadPolicy.GetDefaultToggles());
-        Assert.False(resolved.ContainsKey(KitLibModuleIds.ModPanel));
+        Assert.True(resolved[KitLibModuleIds.ModPanel]);
         Assert.True(resolved[KitLibModuleIds.Hud]);
-        Assert.False(resolved[KitLibModuleIds.Ai]);
         Assert.False(resolved.ContainsKey(KitLibModuleIds.User));
         Assert.False(resolved.ContainsKey(KitLibModuleIds.Cheat));
     }
@@ -34,32 +33,32 @@ public sealed class SatelliteModuleLoadPolicyTests {
     public void ResolveEnabled_uses_user_toggles_when_provided() {
         var toggles = new Dictionary<string, bool> {
             [KitLibModuleIds.Hud] = true,
-            [KitLibModuleIds.Ai] = true,
+            [KitLibModuleIds.ModPanel] = true,
             [KitLibModuleIds.Dev] = false,
         };
         var resolved = SatelliteModuleLoadPolicy.ResolveEnabled(toggles);
         Assert.True(resolved[KitLibModuleIds.Hud]);
-        Assert.True(resolved[KitLibModuleIds.Ai]);
+        Assert.True(resolved[KitLibModuleIds.ModPanel]);
         Assert.False(resolved[KitLibModuleIds.Dev]);
     }
 
     [Fact]
-    public void ResolveEnabled_skips_dev_when_panel_off_but_keeps_ai() {
+    public void ResolveEnabled_skips_dev_when_hud_off_but_keeps_panel() {
         var toggles = new Dictionary<string, bool> {
             [KitLibModuleIds.Hud] = false,
-            [KitLibModuleIds.Ai] = true,
+            [KitLibModuleIds.ModPanel] = true,
             [KitLibModuleIds.Dev] = true,
         };
         var resolved = SatelliteModuleLoadPolicy.ResolveEnabled(toggles);
-        Assert.True(resolved[KitLibModuleIds.Ai]);
+        Assert.True(resolved[KitLibModuleIds.ModPanel]);
         Assert.False(resolved[KitLibModuleIds.Dev]);
     }
 
     [Fact]
-    public void ApplyDependencyRulesToToggles_enabling_dev_enables_panel() {
+    public void ApplyDependencyRulesToToggles_enabling_dev_enables_hud() {
         var toggles = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase) {
             [KitLibModuleIds.Hud] = false,
-            [KitLibModuleIds.Ai] = false,
+            [KitLibModuleIds.ModPanel] = false,
             [KitLibModuleIds.Dev] = false,
         };
         SatelliteModuleLoadPolicy.ApplyDependencyRulesToToggles(toggles, KitLibModuleIds.Dev, enabled: true);
@@ -72,19 +71,19 @@ public sealed class SatelliteModuleLoadPolicyTests {
         var resolved = SatelliteModuleLoadPolicy.ResolveEnabled(null);
         Assert.True(SatelliteModuleLoadPolicy.ShouldLoad(KitLibModuleIds.Hud, resolved, dllExists: true));
         Assert.False(SatelliteModuleLoadPolicy.ShouldLoad(KitLibModuleIds.Hud, resolved, dllExists: false));
-        Assert.False(SatelliteModuleLoadPolicy.ShouldLoad(KitLibModuleIds.Ai, resolved, dllExists: true));
+        Assert.False(SatelliteModuleLoadPolicy.ShouldLoad(KitLibModuleIds.Dev, resolved, dllExists: true));
     }
 
     [Fact]
-    public void GetDependents_lists_dev_for_panel() {
+    public void GetDependents_lists_dev_for_hud() {
         var dependents = SatelliteModuleLoadPolicy.GetDependents(KitLibModuleIds.Hud);
-        Assert.DoesNotContain(KitLibModuleIds.Ai, dependents);
+        Assert.DoesNotContain(KitLibModuleIds.ModPanel, dependents);
         Assert.Contains(KitLibModuleIds.Dev, dependents);
     }
 
     [Fact]
-    public void IsKnownSatellite_excludes_product_entry_and_in_process_modules() {
-        Assert.False(SatelliteModuleLoadPolicy.IsKnownSatellite(KitLibModuleIds.ModPanel));
+    public void IsKnownSatellite_includes_panel_and_excludes_in_process_modules() {
+        Assert.True(SatelliteModuleLoadPolicy.IsKnownSatellite(KitLibModuleIds.ModPanel));
         Assert.False(SatelliteModuleLoadPolicy.IsKnownSatellite(KitLibModuleIds.User));
         Assert.False(SatelliteModuleLoadPolicy.IsKnownSatellite(KitLibModuleIds.Cheat));
         Assert.False(SatelliteModuleLoadPolicy.IsToggleable(KitLibModuleIds.Cheat));
@@ -92,14 +91,14 @@ public sealed class SatelliteModuleLoadPolicyTests {
     }
 
     [Fact]
-    public void ResolveEnabled_keeps_ai_when_panel_off() {
+    public void ResolveEnabled_keeps_panel_when_hud_off() {
         var toggles = new Dictionary<string, bool> {
             [KitLibModuleIds.Hud] = false,
-            [KitLibModuleIds.Ai] = true,
+            [KitLibModuleIds.ModPanel] = true,
             [KitLibModuleIds.Dev] = false,
         };
         var resolved = SatelliteModuleLoadPolicy.ResolveEnabled(toggles);
-        Assert.True(resolved[KitLibModuleIds.Ai]);
+        Assert.True(resolved[KitLibModuleIds.ModPanel]);
     }
 
     [Fact]

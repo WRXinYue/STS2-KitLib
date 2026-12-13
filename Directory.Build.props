@@ -11,6 +11,11 @@
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <Sts2Profile Condition="'$(Sts2Profile)' == ''">beta</Sts2Profile>
   </PropertyGroup>
+  <!-- Display version only. Preserve the CLR assembly identity used by existing mods. -->
+  <PropertyGroup Condition="$([System.String]::Copy('$(MSBuildProjectDirectory)').StartsWith('$(RepoRoot)src'))">
+    <_KitLibManifest>$([System.IO.File]::ReadAllText('$(RepoRoot)KitLib.json'))</_KitLibManifest>
+    <InformationalVersion>$([System.Text.RegularExpressions.Regex]::Match('$(_KitLibManifest)', '&quot;version&quot;\s*:\s*&quot;([0-9]+\.[0-9]+\.[0-9]+)&quot;').Groups[1].Value)</InformationalVersion>
+  </PropertyGroup>
   <Import Project="$(RepoRoot)eng/Sts2Refs.props" Condition="Exists('$(RepoRoot)eng/Sts2Refs.props')" />
   <Import Project="$(RepoRoot)eng/KitLib.PersonalCompat.props" Condition="'$(KitLibPersonalCompat)' == 'true' and Exists('$(RepoRoot)eng/KitLib.PersonalCompat.props')" />
   <PropertyGroup>

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -92,6 +93,7 @@ def convert_markdown_to_steam(text: str) -> str:
     result = subprocess.run(
         [sys.executable, str(converter)],
         input=text,
+        env={k: v for k, v in os.environ.items() if not k.startswith(("GH_", "GITHUB_", "NEXUS_"))},
         text=True,
         encoding="utf-8",
         capture_output=True,

@@ -132,9 +132,9 @@ help:
 	@echo "  sync-tools   build-tools + deploy-tools (force copy)"
 	@echo "  zip-mcp      build-tools + package build/KitLib.Mcp-vX.X.X-<rid>.zip (exe only)"
 	@echo ""
-	@echo "  [release — script CLI, no Make targets]"
-	@echo "  python3 scripts/release_cli.py            interactive GitHub / Nexus / Steam picker"
-	@echo "  python3 scripts/release_cli.py --help     status, preflight, build, github, nexus, steam, all"
+	@echo "  test-release      offline release rehearsal with fake publishers"
+	@echo "  python3 scripts/release_cli.py            offline release status (see RELEASE.md)"
+	@echo "  python3 scripts/release_cli.py --help     history, prepare, doctor, build, verify, preflight, publish, resume"
 	@echo "  python3 scripts/setup_steam_uploader.py --write-env   one-time ModUploader install"
 	@echo ""
 	@echo "  [readme]"
@@ -316,7 +316,10 @@ pck: deps
 	$(DOTNET) publish $(DEPLOY_TO_GAME) $(MOD_MAIN)
 
 # Release publishing is not a Make target any more — use the script CLI:
-#   python3 scripts/release_cli.py [status|preflight|build|github|nexus|steam|all]
+#   python3 scripts/release_cli.py --help
+.PHONY: test-release
+test-release:
+	$(PYTHON) -m unittest discover -s tests/release -v
 # No verb on a TTY opens the interactive channel picker. See --help.
 
 readme-nexus:

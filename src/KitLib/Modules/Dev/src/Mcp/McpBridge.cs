@@ -29,7 +29,7 @@ internal static class McpBridge {
     private static readonly McpSessionStore Sessions = new();
 
     private static readonly string ServerVersion =
-        typeof(McpBridge).Assembly.GetName().Version?.ToString() ?? "0.0.0";
+        KitLib.Replay.ModVersion.Current;
 
     /// <summary>Shipped to every MCP client in the <c>initialize</c> result.</summary>
     private const string ServerInstructions = """
