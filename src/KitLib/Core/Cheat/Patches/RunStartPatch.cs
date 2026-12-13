@@ -26,6 +26,13 @@ internal static class DevRunDisableSavePatch {
         if (KitLibState.InDevRun)
             shouldSave = false;
     }
+
+    static void Postfix(RunManager __instance) {
+        // Each run gets a new writer. Prevent recording at the source, since
+        // CleanUp can write latest.mcr even for a non-saving run.
+        if (KitLibState.InReplayRun || KitLibState.InDevRun)
+            __instance.CombatReplayWriter.IsEnabled = false;
+    }
 }
 
 [HarmonyPatch(typeof(SaveManager), nameof(SaveManager.IncrementNumReloads))]
