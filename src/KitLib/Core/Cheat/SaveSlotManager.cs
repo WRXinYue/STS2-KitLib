@@ -301,7 +301,14 @@ internal static class SaveSlotManager {
 
     // ──────── Internal load ────────
 
+    internal static SerializableRun? LoadingSnapshot { get; private set; }
+
     private static bool LoadFromSave(SerializableRun save) {
+        if (LoadingSnapshot != null || !KitLibState.CanProtectDevRun || !KitLibHarmony.HasPatch(typeof(Patches.SlotReloadPatch))) {
+            MainFile.Logger.Warn("SaveSlotManager: load busy or save protection unavailable.");
+            return false;
+        }
+
         try {
             if (RunManager.Instance == null) {
                 MainFile.Logger.Warn("SaveSlotManager: No RunManager instance.");
@@ -318,6 +325,7 @@ internal static class SaveSlotManager {
     }
 
     private static async Task LoadFromSaveAsync(SerializableRun save) {
+        LoadingSnapshot = save;
         try {
             await NGame.Instance!.Transition.FadeOut();
 
@@ -332,7 +340,9 @@ internal static class SaveSlotManager {
                 KitLibState.InDevRun = true;
 
                 var state = RunState.FromSerializable(save);
-                await SetUpSavedSinglePlayerCompat(RunManager.Instance, state, save);
+                await RunManager.Instance.SetUpSavedSingleplayer(state, save);
+                if (RunManager.Instance.ShouldSave)
+                    throw new InvalidOperationException("Snapshot unexpectedly has saving enabled.");
 
                 NGame.Instance.ReactionContainer.InitializeNetworking(
                     new MegaCrit.Sts2.Core.Multiplayer.NetSingleplayerGameService());
@@ -347,6 +357,7 @@ internal static class SaveSlotManager {
             }
         }
         finally {
+            LoadingSnapshot = null;
             try {
                 await NGame.Instance!.Transition.FadeIn();
             }
@@ -354,15 +365,5 @@ internal static class SaveSlotManager {
                 MainFile.Logger.Warn($"SaveSlotManager: FadeIn failed: {ex.Message}");
             }
         }
-    }
-
-    static async Task SetUpSavedSinglePlayerCompat(RunManager runManager, RunState state, SerializableRun save) {
-        var method = AccessTools.Method(typeof(RunManager), "SetUpSavedSingleplayer")
-            ?? AccessTools.Method(typeof(RunManager), "SetUpSavedSinglePlayer");
-        if (method == null)
-            throw new MissingMethodException(typeof(RunManager).FullName, "SetUpSavedSingleplayer");
-
-        if (method.Invoke(runManager, [state, save]) is Task task)
-            await task;
     }
 }

@@ -23,14 +23,6 @@ internal readonly record struct ProfileBackupSummary(
     DateTimeOffset UtcTimestamp,
     bool HasProgressSave);
 
-internal enum ProgressRestoreResult {
-    Success,
-    BlockedRunInProgress,
-    MissingProgress,
-    IoError,
-    LoadFailed,
-}
-
 internal sealed class ProfileBackupMeta {
     public DateTimeOffset UtcTimestamp { get; set; }
     public int ProfileId { get; set; }
@@ -53,19 +45,29 @@ internal static class ProfileProgressBackupService {
         ModChangeTriggerReason reason,
         string fingerprintHash,
         IReadOnlyList<KitLibModInfo> mods) {
+        var progressPath = ResolveProfileScopedPath(profileId, "saves/progress.save");
+        FileStream progress;
         try {
-            var progressPath = ResolveProfileScopedPath(profileId, "saves/progress.save");
-            if (!File.Exists(progressPath)) {
-                KitLog.Info("ModChangeGuard", $"No progress.save for profile {profileId}; skipping backup.");
-                return null;
-            }
+            progress = File.OpenRead(progressPath);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) {
+            KitLog.Info("ModChangeGuard", $"No progress.save for profile {profileId}; skipping backup.");
+            return null;
+        }
 
-            var stamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd_HHmmss");
+        // Only a confirmed missing save may return null. I/O failures must reach
+        // ModChangeGuard so the old fingerprint survives and a later save retries.
+        using (progress) {
+            var stamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd_HHmmss_fffffff");
             var backupDir = Path.Combine(DataPaths.ProfileBackupsDir, $"{stamp}_profile{profileId}");
             Directory.CreateDirectory(backupDir);
 
             var copied = new List<string>();
-            CopyIfExists(progressPath, Path.Combine(backupDir, "progress.save"), copied);
+            using (var output = new FileStream(Path.Combine(backupDir, "progress.save"), FileMode.CreateNew, System.IO.FileAccess.Write)) {
+                progress.CopyTo(output);
+                output.Flush(flushToDisk: true);
+            }
+            copied.Add("progress.save");
 
             foreach (var (fileName, scopedPath) in OptionalFiles) {
                 var source = ResolveProfileScopedPath(profileId, scopedPath);
@@ -96,10 +98,6 @@ internal static class ProfileProgressBackupService {
             KitLog.Info("ModChangeGuard", $"Backed up profile {profileId} progress to {backupDir} ({reason}).");
             return backupDir;
         }
-        catch (Exception ex) {
-            KitLog.Warn("ModChangeGuard", $"Profile backup failed: {ex.Message}");
-            return null;
-        }
     }
 
     public static string ResolveProfileScopedPath(int profileId, string scopedPath) {
@@ -116,13 +114,13 @@ internal static class ProfileProgressBackupService {
 
         foreach (var dir in Directory.GetDirectories(DataPaths.ProfileBackupsDir)) {
             var name = Path.GetFileName(dir);
-            if (!name.EndsWith(suffix, StringComparison.Ordinal))
+            if (!name.EndsWith(suffix, StringComparison.Ordinal) || !File.Exists(Path.Combine(dir, "backup_meta.json")))
                 continue;
 
             var stampPart = name.AsSpan(0, name.Length - suffix.Length);
             if (!DateTimeOffset.TryParseExact(
                     stampPart,
-                    "yyyyMMdd_HHmmss",
+                    ["yyyyMMdd_HHmmss", "yyyyMMdd_HHmmss_fffffff"],
                     System.Globalization.CultureInfo.InvariantCulture,
                     System.Globalization.DateTimeStyles.AssumeUniversal,
                     out var timestamp)) {
@@ -166,55 +164,34 @@ internal static class ProfileProgressBackupService {
         if (RunManager.Instance?.IsInProgress == true)
             return ProgressRestoreResult.BlockedRunInProgress;
 
-        var sourcePath = Path.Combine(backupDir, "progress.save");
-        if (!File.Exists(sourcePath))
-            return ProgressRestoreResult.MissingProgress;
-
-        var targetPath = ResolveProfileScopedPath(profileId, "saves/progress.save");
-        string? preRestorePath = null;
-
         try {
-            var savesDir = Path.GetDirectoryName(targetPath);
-            if (!string.IsNullOrEmpty(savesDir))
-                Directory.CreateDirectory(savesDir);
-
-            if (File.Exists(targetPath)) {
-                preRestorePath = Path.Combine(
-                    savesDir!,
-                    $"progress.save.pre_restore_{DateTimeOffset.UtcNow:yyyyMMdd_HHmmss}");
-                File.Copy(targetPath, preRestorePath, overwrite: true);
-            }
-
-            File.Copy(sourcePath, targetPath, overwrite: true);
-
-            var loadResult = SaveManager.Instance.InitProgressData();
-            if (!loadResult.Success) {
-                TryRollbackRestore(targetPath, preRestorePath);
-                KitLog.Warn("ModChangeGuard", $"Restore reload failed: {loadResult.Status}");
+            var manager = SaveManager.Instance;
+            if (manager.CurrentProfileId != profileId || TryLoadMeta(backupDir)?.ProfileId != profileId)
                 return ProgressRestoreResult.LoadFailed;
-            }
+            var sourcePath = Path.Combine(backupDir, "progress.save");
+            if (!File.Exists(sourcePath))
+                return ProgressRestoreResult.MissingProgress;
 
-            KitLog.Info("ModChangeGuard", $"Restored progress from {backupDir}.");
-            return ProgressRestoreResult.Success;
+            var bytes = File.ReadAllBytes(sourcePath);
+            var parsed = SaveManager.FromJson<SerializableProgress>(System.Text.Encoding.UTF8.GetString(bytes));
+            if (!parsed.Success || parsed.SaveData is not { } save || save.SchemaVersion <= 0
+                || save.SchemaVersion > manager.GetLatestSchemaVersion<SerializableProgress>()
+                || string.IsNullOrWhiteSpace(save.UniqueId) || save.CharStats == null)
+                return ProgressRestoreResult.LoadFailed;
+
+            var target = ResolveProfileScopedPath(profileId, "saves/progress.save");
+            if (!File.Exists(target))
+                return ProgressRestoreResult.MissingProgress;
+
+            var result = ProgressFileSwap.Restore(target, bytes,
+                () => manager.CurrentProfileId == profileId && manager.InitProgressData().Success);
+            if (result != ProgressRestoreResult.Success)
+                KitLog.Warn("ModChangeGuard", $"Restore failed ({result}). Retained the pre-restore copy beside {target}.");
+            return result;
         }
         catch (Exception ex) {
-            TryRollbackRestore(targetPath, preRestorePath);
             KitLog.Warn("ModChangeGuard", $"Restore failed: {ex.Message}");
             return ProgressRestoreResult.IoError;
-        }
-    }
-
-    private static void TryRollbackRestore(string targetPath, string? preRestorePath) {
-        if (preRestorePath == null || !File.Exists(preRestorePath))
-            return;
-
-        try {
-            File.Copy(preRestorePath, targetPath, overwrite: true);
-            SaveManager.Instance.InitProgressData();
-            KitLog.Info("ModChangeGuard", $"Rolled back progress.restore after failed reload.");
-        }
-        catch (Exception ex) {
-            KitLog.Warn("ModChangeGuard", $"Restore rollback failed: {ex.Message}");
         }
     }
 
@@ -232,7 +209,8 @@ internal static class ProfileProgressBackupService {
 
         var suffix = $"_profile{profileId}";
         var dirs = Directory.GetDirectories(DataPaths.ProfileBackupsDir)
-            .Where(d => Path.GetFileName(d).EndsWith(suffix, StringComparison.Ordinal))
+            .Where(d => Path.GetFileName(d).EndsWith(suffix, StringComparison.Ordinal)
+                && File.Exists(Path.Combine(d, "backup_meta.json")))
             .OrderByDescending(d => Path.GetFileName(d), StringComparer.Ordinal)
             .ToList();
 

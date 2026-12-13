@@ -1,10 +1,10 @@
 {
   "profile": "beta",
-  "version": "0.114.0",
-  "commit": "a7b9a9c0",
+  "version": "0.115.0",
+  "commit": "5b7e59a8",
   "source_data_dir": "data_sts2_macos_arm64",
   "files": {
-    "sts2.dll": "ae309f852fb69204a59c04b7b5af63acc839829c65c1349777621ce616e65310",
+    "sts2.dll": "370a9fc5e3067839d4007b17d976cdb27a4f6ae9f9aa6714471c1ca5db77f76d",
     "0Harmony.dll": "ef1898322c9f5c86dc1b0758b272a9c440823b4a41ca9a0b82a3aa6b3d206387",
     "Steamworks.NET.dll": "1dac8e6e05d89dc1445cebc6e02744c64cdf063adf42f6d1bb22da287ee7d665"
   }

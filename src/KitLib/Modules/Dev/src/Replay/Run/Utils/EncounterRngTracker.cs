@@ -89,13 +89,8 @@ public static class GetRandomListTracker {
 /// </summary>
 [HarmonyPatch(typeof(MegaCrit.Sts2.Core.Nodes.NGame), nameof(MegaCrit.Sts2.Core.Nodes.NGame.StartNewSingleplayerRun))]
 public static class StartRunActOverride {
-    // Signature changed: added `GameMode gameMode` at position 6 and
-    // `int ascensionLevel` at position 7 (was DateTimeOffset? at tail).
-    // Harmony binds Prefix params by name — extra game params that we don't
-    // list are ignored, but any param we do list must match exactly.
     [HarmonyPrefix]
     public static void Prefix(
-        MegaCrit.Sts2.Core.Models.CharacterModel character,
         bool shouldSave,
         ref System.Collections.Generic.IReadOnlyList<ActModel> acts,
         System.Collections.Generic.IReadOnlyList<MegaCrit.Sts2.Core.Models.ModifierModel> modifiers,
@@ -109,7 +104,7 @@ public static class StartRunActOverride {
         foreach (var a in acts) origIds.Add(a.Id.ToString());
         string mode = ReplayEngine.IsActive ? "REPLAY" : "RECORD";
         var origMsg = $"[EncounterTracker] NGame.StartNewSingleplayerRun [{mode}] original — " +
-                      $"character={character.Id} shouldSave={shouldSave} seed='{seed}' " +
+                      $"shouldSave={shouldSave} seed='{seed}' " +
                       $"gameMode={gameMode} ascension={ascensionLevel} " +
                       $"modifiers=[{string.Join(",", System.Linq.Enumerable.Select(modifiers, m => m.Id.ToString()))}] " +
                       $"acts=[{string.Join(", ", origIds)}]";
@@ -224,7 +219,11 @@ public static class CreateForNewRunTracker {
 /// Logs RNG state on entry to GenerateRooms and stops pre-GenerateRooms tracking.
 /// After GenerateRooms, logs the full encounter list.
 /// </summary>
+#if STS2_V115_OR_GREATER
+[HarmonyPatch(typeof(ActModel), nameof(ActModel.GenerateRooms), typeof(Rng), typeof(UnlockState), typeof(bool), typeof(bool))]
+#else
 [HarmonyPatch(typeof(ActModel), nameof(ActModel.GenerateRooms))]
+#endif
 public static class GenerateRoomsTracker {
     [HarmonyPrefix]
     public static void Prefix(ActModel __instance, Rng rng, UnlockState unlockState, bool isMultiplayer) {

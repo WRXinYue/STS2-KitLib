@@ -15,9 +15,14 @@ public static class ShopReplayPatch {
         if (ReplayEngine.IsActive)
             ReplayDispatcher.TryDispatch();
     }
+}
+
+[HarmonyPatch]
+public static class ShopOpenReplayPatch {
+    [HarmonyTargetMethods]
+    static IEnumerable<System.Reflection.MethodBase> Targets() => Record.ShopOpenRecordPatch.Targets();
 
     [HarmonyPostfix]
-    [HarmonyPatch(nameof(NMerchantRoom.OpenInventory))]
     public static void OpenInventoryPostfix(NMerchantRoom __instance) {
         if (!ReplayEngine.IsActive)
             return;

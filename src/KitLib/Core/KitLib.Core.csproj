@@ -59,10 +59,6 @@
 
   <ItemGroup>
     <PackageReference Include="Semver" Version="3.0.0" />
-    <PackageReference Include="ILRepack.Lib.MSBuild.Task" Version="2.0.43">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
   </ItemGroup>
 
   <ItemGroup>
@@ -160,45 +156,19 @@
     <Copy SourceFiles="@(_KitLibModuleDlls)" DestinationFolder="$(_KitLibVariantModulesDir)\" SkipUnchangedFiles="true" Condition="'@(_KitLibModuleDlls)' != ''" />
   </Target>
 
-  <Target Name="IlRepackNuGetDeps" AfterTargets="Build" BeforeTargets="StageCoreIntoVariantLib">
-    <PropertyGroup>
-      <_SemverOut>$(OutputPath)Semver.dll</_SemverOut>
-      <_PrimitivesOut>$(OutputPath)Microsoft.Extensions.Primitives.dll</_PrimitivesOut>
-    </PropertyGroup>
-    <Copy SourceFiles="$(_SemverDll)" DestinationFiles="$(_SemverOut)" SkipUnchangedFiles="true" Condition="Exists('$(_SemverDll)') and !Exists('$(_SemverOut)')" />
-    <Copy SourceFiles="$(_PrimitivesDll)" DestinationFiles="$(_PrimitivesOut)" SkipUnchangedFiles="true" Condition="Exists('$(_PrimitivesDll)') and !Exists('$(_PrimitivesOut)')" />
-    <ItemGroup>
-      <_IlRepackInput Include="$(TargetPath)" />
-      <_IlRepackInput Include="$(_SemverOut)" Condition="Exists('$(_SemverOut)')" />
-      <_IlRepackInput Include="$(_PrimitivesOut)" Condition="Exists('$(_PrimitivesOut)')" />
-    </ItemGroup>
-    <ILRepack
-      Condition="Exists('$(_SemverOut)')"
-      InputAssemblies="@(_IlRepackInput)"
-      OutputFile="$(TargetPath)"
-      Internalize="true"
-      TargetKind="Dll"
-      DebugInfo="true"
-      LibraryPath="$(Sts2DataDir)" />
-    <Delete Files="$(_SemverOut)" Condition="Exists('$(_SemverOut)')" />
-    <Delete Files="$(_PrimitivesOut)" Condition="Exists('$(_PrimitivesOut)')" />
-  </Target>
-
-  <Target Name="StageCoreIntoVariantLib" AfterTargets="IlRepackNuGetDeps">
+  <Target Name="StageCoreIntoVariantLib" AfterTargets="Build">
     <PropertyGroup>
       <_CoreVariantDir>$(RepoBuildDir)\lib\$(KitLibSts2PinnedVersion)</_CoreVariantDir>
     </PropertyGroup>
     <MakeDir Directories="$(_CoreVariantDir)" />
+    <Copy SourceFiles="$(_SemverDll);$(_PrimitivesDll)" DestinationFolder="$(_CoreVariantDir)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(_CoreVariantDir)" SkipUnchangedFiles="true" Condition="Exists('$(TargetPath)')" />
     <WriteLinesToFile File="$(_CoreVariantDir)\compat-target.txt" Lines="$(KitLibSts2PinnedVersion)" Overwrite="true" />
     <ItemGroup>
-      <_StaleVariantSidecar Include="$(_CoreVariantDir)\Semver.dll" />
-      <_StaleVariantSidecar Include="$(_CoreVariantDir)\Microsoft.Extensions.Primitives.dll" />
       <_StaleRootSidecar Include="$(RepoBuildDir)\Semver.dll" />
       <_StaleRootSidecar Include="$(RepoBuildDir)\Microsoft.Extensions.Primitives.dll" />
       <_StaleRootSidecar Include="$(RepoBuildDir)\KitLib.Abstractions.dll" />
     </ItemGroup>
-    <Delete Files="@(_StaleVariantSidecar)" TreatErrorsAsWarnings="true" />
     <Delete Files="@(_StaleRootSidecar)" TreatErrorsAsWarnings="true" />
     <Delete Files="$(RepoBuildDir)\KitLib.Core.dll" Condition="Exists('$(RepoBuildDir)\KitLib.Core.dll')" />
     <Delete Files="$(RepoBuildDir)\KitLib.Core.pdb" Condition="Exists('$(RepoBuildDir)\KitLib.Core.pdb')" />

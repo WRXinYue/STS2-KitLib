@@ -1,6 +1,4 @@
 using HarmonyLib;
-using MegaCrit.Sts2.Core.Events;
-using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 
 namespace KitLib.Replay.Patches.Record;
@@ -19,23 +17,15 @@ using KitLib.Replay;
 public static class EventSelectionPatch {
     [HarmonyPrefix]
     public static void Prefix(EventSynchronizer __instance, int index) {
-        if (__instance.Events.Count == 0)
-            return;
-
-        EventModel eventModel = __instance.Events[0];
-
-        var options = eventModel.CurrentOptions;
-        if (index < 0 || index >= options.Count)
-            return;
-
-        string textKey = options[index].TextKey;
-        string title = options[index].Title.GetFormattedText();
-        string eventTitle = eventModel.Title.GetFormattedText();
-        PlayerActionBuffer.LogToDevConsole(
-            $"[EventSelectionPatch] Event '{eventTitle}' — chose option {index}: '{title}' (textKey='{textKey}').");
-
-        // Store the index for EventOptionChosenLogPatch to include in its recording.
-        PendingIndex = index;
+        PendingIndex = null;
+        try {
+            var options = ReplayState.LocalEvent(__instance)?.CurrentOptions;
+            if (options != null && index >= 0 && index < options.Count)
+                PendingIndex = index;
+        }
+        catch (Exception ex) {
+            KitLog.Warn("Replay", $"Event recording skipped: {ex.Message}");
+        }
     }
 
     /// <summary>

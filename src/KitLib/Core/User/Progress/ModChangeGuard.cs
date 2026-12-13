@@ -7,25 +7,27 @@ using MegaCrit.Sts2.Core.Saves;
 namespace KitLib.Progress;
 
 internal static class ModChangeGuard {
-    internal static bool CompletedForSession { get; private set; }
+    static int? _completedProfile;
 
     internal static bool ModSetChangedThisSession { get; private set; }
 
     internal static string? LastSessionBackupDir { get; private set; }
 
     public static void TryRun(ModChangeTriggerReason reason) {
-        if (CompletedForSession)
-            return;
-
         try {
+            var profileId = SaveManager.Instance.CurrentProfileId;
+            if (_completedProfile == profileId)
+                return;
+            LastSessionBackupDir = null;
+            ModSetChangedThisSession = false;
             var settings = SettingsStore.Current;
             var mods = ModRuntime.Catalog.GetSnapshot();
             var hash = ModSetFingerprintStore.ComputeHash(mods);
-            var stored = ModSetFingerprintStore.Load();
+            var stored = ModSetFingerprintStore.Load(profileId);
 
             if (stored != null && string.Equals(stored.Hash, hash, StringComparison.Ordinal)) {
                 ModSetChangedThisSession = false;
-                CompletedForSession = true;
+                _completedProfile = profileId;
                 return;
             }
 
@@ -35,12 +37,11 @@ internal static class ModChangeGuard {
             var warnResidue = settings.WarnOnRemovedModProgressResidue;
 
             if (!autoBackup && !warnResidue) {
-                ModSetFingerprintStore.Save(mods, hash);
-                CompletedForSession = true;
+                ModSetFingerprintStore.Save(mods, hash, profileId);
+                _completedProfile = profileId;
                 return;
             }
 
-            int profileId = SaveManager.Instance.CurrentProfileId;
             string? backupDir = null;
 
             if (autoBackup) {
@@ -53,8 +54,8 @@ internal static class ModChangeGuard {
             if (warnResidue)
                 RemovedModProgressScanner.WarnIfResidue(stored, mods, profileId, backupDir);
 
-            ModSetFingerprintStore.Save(mods, hash);
-            CompletedForSession = true;
+            ModSetFingerprintStore.Save(mods, hash, profileId);
+            _completedProfile = profileId;
         }
         catch (Exception ex) {
             KitLog.Warn("ModChangeGuard", $"Guard run failed ({reason}): {ex.Message}");

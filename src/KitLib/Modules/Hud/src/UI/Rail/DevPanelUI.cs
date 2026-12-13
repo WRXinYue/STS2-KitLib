@@ -114,6 +114,8 @@ internal static partial class DevPanelUI {
     }
 
     private static void ReconcileBrowserRail(NGlobalUi globalUi) {
+        if (!GodotObject.IsInstanceValid(globalUi) || !globalUi.IsInsideTree())
+            return;
         bool browserOpen = (_browserOverlayCount + _browserRailHoldCount) > 0;
         SpliceRail(globalUi, browserOpen);
     }

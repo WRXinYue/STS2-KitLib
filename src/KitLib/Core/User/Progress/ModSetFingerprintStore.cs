@@ -29,14 +29,16 @@ internal static class ModSetFingerprintStore {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
-    private static string FilePath => DataPaths.FingerprintFile;
+    static string FilePath(int profileId) =>
+        Path.Combine(DataPaths.BaseDir, $"last_mod_fingerprint_profile{profileId}.json");
 
-    public static ModSetFingerprintData? Load() {
+    public static ModSetFingerprintData? Load(int? profileId = null) {
         try {
-            if (!File.Exists(FilePath))
+            var path = FilePath(profileId ?? MegaCrit.Sts2.Core.Saves.SaveManager.Instance.CurrentProfileId);
+            if (!File.Exists(path))
                 return null;
 
-            return JsonSerializer.Deserialize<ModSetFingerprintData>(File.ReadAllText(FilePath), JsonOpts);
+            return JsonSerializer.Deserialize<ModSetFingerprintData>(File.ReadAllText(path), JsonOpts);
         }
         catch (Exception ex) {
             KitLog.Warn("ModChangeGuard", $"Failed to load mod fingerprint: {ex.Message}");
@@ -44,7 +46,7 @@ internal static class ModSetFingerprintStore {
         }
     }
 
-    public static void Save(IReadOnlyList<KitLibModInfo> mods, string hash) {
+    public static void Save(IReadOnlyList<KitLibModInfo> mods, string hash, int profileId) {
         var data = new ModSetFingerprintData {
             Hash = hash,
             UtcTimestamp = DateTimeOffset.UtcNow,
@@ -54,9 +56,9 @@ internal static class ModSetFingerprintStore {
         for (int attempt = 0; attempt < 3; attempt++) {
             try {
                 Directory.CreateDirectory(DataPaths.BaseDir);
-                var tmp = FilePath + ".tmp";
+                var tmp = FilePath(profileId) + ".tmp";
                 File.WriteAllText(tmp, JsonSerializer.Serialize(data, JsonOpts));
-                File.Move(tmp, FilePath, overwrite: true);
+                File.Move(tmp, FilePath(profileId), overwrite: true);
                 return;
             }
             catch (IOException) when (attempt < 2) {

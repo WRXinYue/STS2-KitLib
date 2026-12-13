@@ -1,10 +1,10 @@
 # Pinned STS2 compile refs (Git LFS)
 
 The supported build and CI baselines are stable **v0.111.1** (commit
-`cc1f9462`) and public-beta **v0.114.0** (commit `a7b9a9c0`).
+`cc1f9462`) and public-beta **v0.115.0** (commit `5b7e59a8`).
 
 Snapshots are stored directly under `eng/sts2-refs/<version>/`. The directories
-are `0.111.1/` and `0.114.0/`. Build profiles select a version, while the
+are `0.111.1/` and `0.115.0/`. Build profiles select a version, while the
 snapshot paths use only the version number.
 
 The snapshot contains the original managed `sts2.dll`, `0Harmony.dll`, and
@@ -24,7 +24,7 @@ normalized MSBuild reference layout used on every CI platform.
 
    ```bash
    make capture-sts2-ref PROFILE=stable  # v0.111.1
-   # Or PROFILE=beta for v0.114.0
+   # Or PROFILE=beta for v0.115.0
    make extract-touchpoints
    python3 scripts/verify_sts2_refs.py
    make build-profiles

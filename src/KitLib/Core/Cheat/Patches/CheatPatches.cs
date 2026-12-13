@@ -22,6 +22,13 @@ namespace KitLib.Patches;
 /// <summary>Infinite HP — prevent player HP loss.</summary>
 [HarmonyPatch(typeof(Creature), nameof(Creature.LoseHpInternal))]
 public static class InfiniteHpPatch {
+#if STS2_V115_OR_GREATER
+    public static bool Prefix(Creature __instance, ref HpLossResult __result) {
+        if (__instance.Player == null || !MpCheatApplier.InfiniteHp(__instance)) return true;
+        __result = default;
+        return false;
+    }
+#else
     public static bool Prefix(Creature __instance, ref DamageResult __result, decimal amount, ValueProp props) {
         if (!MpCheatApplier.InfiniteHp(__instance)) return true;
         if (__instance.Player == null) return true;
@@ -32,6 +39,7 @@ public static class InfiniteHpPatch {
         };
         return false;
     }
+#endif
 }
 
 /// <summary>Infinite Block — refill player block after loss.</summary>

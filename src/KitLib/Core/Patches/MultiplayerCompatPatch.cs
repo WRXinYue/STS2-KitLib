@@ -24,7 +24,6 @@ namespace KitLib.Patches;
 internal static class MultiplayerCompatRules {
     public const string MpCheatCapabilitySignature = "KitLib:MpCheat";
 
-    private static readonly string[] IgnoredPrefixes = ["KitLib"];
     private static bool? _hasCustomModelTypes;
     private static bool _loggedModelTypeCheck;
     private static bool _loggedHashNormalization;
@@ -44,7 +43,9 @@ internal static class MultiplayerCompatRules {
         // MpCheat opt-in must not enter vanilla mod diff (causes "host has KitLib:MpCheat" kick).
         if (sig.Equals(MpCheatCapabilitySignature, StringComparison.OrdinalIgnoreCase))
             return true;
-        return IgnoredPrefixes.Any(p => sig.StartsWith(p, StringComparison.OrdinalIgnoreCase));
+        return sig.Equals("KitLib", StringComparison.OrdinalIgnoreCase)
+               || (sig.StartsWith("KitLib-", StringComparison.OrdinalIgnoreCase)
+                   && sig.Length > 7 && char.IsAsciiDigit(sig[7]));
     }
 
     public static void NormalizeInitialGameInfoMessage(ref InitialGameInfoMessage message) {

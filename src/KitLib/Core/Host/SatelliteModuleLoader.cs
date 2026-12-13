@@ -63,7 +63,11 @@ internal static class SatelliteModuleLoader {
 
     static void PreloadBundledAssemblies(string modDir, IReadOnlyDictionary<string, bool> enabled) {
         foreach (var spec in LoadOrder) {
-            if (!SatelliteModuleLoadPolicy.ShouldLoad(spec.ModuleId, enabled, dllExists: true))
+            // Hud references Dev types directly. Resolve the assembly before JIT even when
+            // Dev features are off. TryLoadModule still gates its initializer and patches.
+            bool hudDependency = spec.ModuleId == ModuleIds.Dev
+                && SatelliteModuleLoadPolicy.ShouldLoad(ModuleIds.Hud, enabled, dllExists: true);
+            if (!hudDependency && !SatelliteModuleLoadPolicy.ShouldLoad(spec.ModuleId, enabled, dllExists: true))
                 continue;
             TryPreloadAssembly(modDir, spec.AssemblyName);
         }
@@ -180,7 +184,7 @@ internal static class SatelliteModuleLoader {
                 return false;
             }
 
-            InvokeModuleInitialize(spec.ModuleId, init);
+            init.Invoke(null, null);
 
             if (spec.ModuleId == ModuleIds.Dev)
                 _devAssembly = assembly;
@@ -245,18 +249,6 @@ internal static class SatelliteModuleLoader {
             "MarkHarmonyAppliedByHost",
             BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
         mark?.Invoke(null, null);
-    }
-
-    static void InvokeModuleInitialize(string moduleId, MethodInfo init) {
-        try {
-            init.Invoke(null, null);
-        }
-        catch (TargetInvocationException ex) {
-            LogModuleFailure(moduleId, ex.InnerException?.Message ?? ex.Message);
-        }
-        catch (Exception ex) {
-            LogModuleFailure(moduleId, ex.Message);
-        }
     }
 
     internal static bool IsSatelliteDllPresent(string moduleId) {

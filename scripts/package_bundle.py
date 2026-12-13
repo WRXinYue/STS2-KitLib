@@ -8,7 +8,7 @@ Layout:
     mod_image.png
     lib/0.111.1/KitLib.Core.dll, KitLib.Abstractions.dll (facade), compat-target.txt,
                modules/{KitModPanel.dll, KitLib.Hud.dll, KitLib.Dev.dll}
-    lib/0.114.0/...
+    lib/0.115.0/...
 
 Usage:
   python scripts/package_bundle.py
@@ -127,8 +127,7 @@ def _stage_satellites(modules_dst: Path, compat: str) -> None:
     for dll_name in PRODUCTS[BUNDLE_ID].satellite_dlls:
         src = product_build_dir(BUNDLE_ID) / MODULES_SUBDIR / f"{dll_name}.dll"
         if not src.is_file():
-            print(f"[bundle] Warning: missing {dll_name}.dll for variant {compat}")
-            continue
+            fail(f"Missing {dll_name}.dll for variant {compat}")
         shutil.copy2(src, modules_dst / f"{dll_name}.dll")
 
 
@@ -165,7 +164,8 @@ def _stage_variant(compat: str, profile: str, *, configuration: str) -> None:
     shutil.copytree(src_variant, variant_dir, dirs_exist_ok=True)
     _stage_satellites(modules_dst, compat)
 
-    _write_text_lf(variant_dir / COMPAT_MARKER, compat + "\n")
+    if (variant_dir / COMPAT_MARKER).read_text().strip() != compat:
+        fail(f"Build produced the wrong compat marker for {compat}")
     print(f"[bundle] Staged variant {compat} ({profile})")
 
 
@@ -195,15 +195,43 @@ def _build_loader(*, configuration: str, profile: str) -> None:
     shutil.copy2(loader_out, STAGING_DIR / "KitLib.dll")
 
 
-def _assert_staging(staging: Path) -> None:
-    required = [
-        staging / "KitLib.dll",
-        staging / "mod_manifest.json",
-        staging / "lib",
-    ]
-    missing = [str(path.relative_to(_REPO)) for path in required if not path.exists()]
-    if missing:
-        fail(f"Staging incomplete: {', '.join(missing)}")
+def _assert_staging(staging: Path, targets=None) -> None:
+    expected = {label for label, _ in (targets or VARIANT_TARGETS)}
+    for name in _ZIP_ROOT_FILES:
+        if not (staging / name).is_file():
+            fail(f"Staging incomplete: missing {name}")
+    if json.loads((staging / "mod_manifest.json").read_text()) != json.loads(MANIFEST_SRC.read_text()):
+        fail("Stale KitLib manifest")
+    lib = staging / "lib"
+    if not lib.is_dir() or {p.name for p in lib.iterdir()} != expected:
+        fail(f"Expected only these variants: {sorted(expected)}")
+    modules = {f"modules/{name}.dll" for name in PRODUCTS[BUNDLE_ID].satellite_dlls}
+    required = modules | {CORE_DLL, FACADE_DLL, COMPAT_MARKER, "Semver.dll", "Microsoft.Extensions.Primitives.dll"}
+    for label in expected:
+        variant = lib / label
+        files = {p.relative_to(variant).as_posix() for p in variant.rglob("*") if p.is_file()}
+        if files != required:
+            fail(f"Unexpected or missing files in {label}: {sorted(required ^ files)}")
+        if (variant / COMPAT_MARKER).read_text().strip() != label:
+            fail(f"Wrong compat marker for {label}")
+        for name in modules | {CORE_DLL}:
+            if f"KitLib.Sts2/{label}".encode() not in (variant / name).read_bytes():
+                fail(f"Wrong build target for {label}/{name}")
+    for path in staging.rglob("*.dll"):
+        with path.open("rb") as handle:
+            if handle.read(2) != b"MZ":
+                fail(f"Invalid assembly: {path}")
+
+
+def verify_zip(path: Path, staging: Path = STAGING_DIR) -> None:
+    _assert_staging(staging)
+    expected = {arc: src for src, arc in _iter_zip_entries(staging)}
+    with zipfile.ZipFile(path) as archive:
+        if sorted(archive.namelist()) != sorted(expected):
+            fail("ZIP contents do not match the release tree")
+        for arc, src in expected.items():
+            if archive.read(arc) != src.read_bytes():
+                fail(f"ZIP differs from staging: {arc}")
 
 
 def build_bundle_tree(
@@ -213,7 +241,7 @@ def build_bundle_tree(
     targets: list[tuple[str, str]] | None = None,
 ) -> Path:
     if skip_build:
-        _assert_staging(STAGING_DIR)
+        _assert_staging(STAGING_DIR, targets)
         return STAGING_DIR
 
     targets = targets or VARIANT_TARGETS
@@ -228,6 +256,7 @@ def build_bundle_tree(
     _stage_shared_root()
     _build_loader(configuration=configuration, profile=targets[-1][1])
 
+    _assert_staging(STAGING_DIR, targets)
     print(f"[bundle] Staging ready: {STAGING_DIR}")
     return STAGING_DIR
 
@@ -256,6 +285,8 @@ def package_zip(staging: Path, *, version: str = "") -> Path:
         fail("No files to package.")
 
     version = version.strip() or read_product_version(_REPO, BUNDLE_ID)
+    if version != _read_version():
+        fail("ZIP version must match KitLib.json")
     zip_path = product_zip_path(_REPO, BUNDLE_ID, version)
     zip_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -265,6 +296,7 @@ def package_zip(staging: Path, *, version: str = "") -> Path:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
             for src, arc in entries:
                 zf.write(src, arc)
+        verify_zip(Path(tmp), staging)
         os.replace(tmp, zip_path)
     except BaseException:
         try:

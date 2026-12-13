@@ -78,9 +78,14 @@ public static class HookDrawPatch {
 [HarmonyPatch(typeof(Creature), nameof(Creature.LoseHpInternal))]
 [HarmonyPriority(Priority.Low)]
 public static class HookDamagePatch {
+#if STS2_V115_OR_GREATER
+    public static void Postfix(Creature __instance, HpLossResult __result, bool dryRun) {
+        if (dryRun || !KitLibState.IsActive || __result.hpLost <= 0) return;
+#else
     public static void Postfix(Creature __instance, DamageResult __result) {
         if (!KitLibState.IsActive) return;
         if (__result.UnblockedDamage <= 0) return;
+#endif
 
         Player? player = null;
         RunContext.TryGetRunAndPlayer(out _, out player);

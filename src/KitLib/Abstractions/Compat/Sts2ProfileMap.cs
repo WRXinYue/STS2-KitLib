@@ -10,7 +10,7 @@ public static class Sts2ProfileMap {
         Sts2Platform.Android,
     ];
 
-    public const string PinnedGameVersion = "0.114.0";
+    public const string PinnedGameVersion = "0.115.0";
 
     public static readonly string[] PinnedGameVersions = ["0.111.1", PinnedGameVersion];
 

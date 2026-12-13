@@ -3,11 +3,11 @@
     KitLib variant bundle baseline.
     Enable with -p:KitLibPersonalCompat=true or make bundle / sync-bundle.
 
-    Targets: stable 0.111.1 + beta 0.114.0 (see scripts/package_bundle.py).
+    Targets: stable 0.111.1 + beta 0.115.0 (see scripts/package_bundle.py).
   -->
   <PropertyGroup>
-    <KitLibPersonalCompatTargets>0.111.1;0.114.0</KitLibPersonalCompatTargets>
+    <KitLibPersonalCompatTargets>0.111.1;0.115.0</KitLibPersonalCompatTargets>
     <KitLibPersonalStableVersion>0.111.1</KitLibPersonalStableVersion>
-    <KitLibPersonalBetaVersion>0.114.0</KitLibPersonalBetaVersion>
+    <KitLibPersonalBetaVersion>0.115.0</KitLibPersonalBetaVersion>
   </PropertyGroup>
 </Project>

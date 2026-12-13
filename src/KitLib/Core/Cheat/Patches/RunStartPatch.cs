@@ -13,24 +13,45 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Saves.Managers;
+using MegaCrit.Sts2.Core.Saves.Runs;
 
 namespace KitLib.Patches;
 
-[HarmonyPatch(typeof(RunManager))]
+// Both new runs and restored snapshots pass through this method. SetUpSavedSingleplayer
+// otherwise forces saving on, even if the caller intends a temporary replay.
+[HarmonyPatch(typeof(RunManager), "InitializeShared")]
 internal static class DevRunDisableSavePatch {
-    /// <summary>
-    /// Disable save persistence for dev-mode runs.
-    /// </summary>
-    [HarmonyTargetMethod]
-    static MethodBase? DisableSaveTarget() =>
-        AccessTools.Method(typeof(RunManager), "SetUpNewSingleplayer")
-        ?? AccessTools.Method(typeof(RunManager), "SetUpNewSinglePlayer");
-
-    [HarmonyPrefix]
     static void Prefix(ref bool shouldSave) {
-        if (KitLibState.InDevRun) {
+        if (KitLibState.InDevRun)
             shouldSave = false;
-            MainFile.Logger.Info("KitLib: Save disabled for dev run.");
+    }
+}
+
+[HarmonyPatch(typeof(SaveManager), nameof(SaveManager.IncrementNumReloads))]
+internal static class SlotReloadPatch {
+    static bool Prefix(SerializableRun save, ref Task __result) {
+        if (!ReferenceEquals(save, SaveSlotManager.LoadingSnapshot) || save == null)
+            return true;
+        __result = Task.CompletedTask;
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(RunManager), nameof(RunManager.CleanUp))]
+internal static class DevRunCleanupPatch {
+    static void Postfix() {
+        if (KitLibState.InDevRun)
+            KitLibState.OnRunEnded();
+    }
+}
+
+[HarmonyPatch(typeof(NMainMenu), "OnSubmenuStackChanged")]
+internal static class CancelDevRunPatch {
+    static void Postfix(NMainMenu __instance) {
+        if (!__instance.SubmenuStack.SubmenusOpen && !RunManager.Instance.IsInProgress && KitLibState.InDevRun) {
+            KitLibState.InDevRun = false;
+            KitLibState.ClearPendingRestart();
         }
     }
 }
@@ -85,72 +106,28 @@ public static class RunStartPatch {
     }
 }
 
-/// <summary>Same rail slide, started one step earlier at the embark click so it is visible.</summary>
+// Keep the game's call and completion semantics intact. In particular Continue must
+// return the actual load task and must never be invoked a second time by a timer.
 [HarmonyPatch(typeof(NCharacterSelectScreen), "OnEmbarkPressed")]
 internal static class EmbarkWrapPatch {
-    [HarmonyPrefix]
-    static bool Prefix(NCharacterSelectScreen __instance, object[] __args) =>
-        !EntrySlideGate.Defer(__instance, EntrySlideGate.Embark, __instance, __args);
+    static void Prefix() => EntrySlideGate.Animate();
 }
 
-/// <summary>
-/// <para xml:lang="en">Holds the click that enters a run for one wrap animation. The game builds a run inside that single frame, so without the hold there is no frame left in which the rail could slide out.</para>
-/// <para xml:lang="zh-CN">把进入游戏的那次点击推迟一个收起动画的时长；游戏在同一帧里就建完全局，不推迟根本没有帧用来播滑出。</para>
-/// </summary>
 internal static class EntrySlideGate {
-    internal static readonly MethodInfo ContinueAsync =
-        AccessTools.Method(typeof(NMainMenu), "OnContinueButtonPressedAsync");
-    internal static readonly MethodInfo Embark =
-        AccessTools.Method(typeof(NCharacterSelectScreen), "OnEmbarkPressed");
-
-    private static bool _pending;
-    private static bool _invokingDeferredEntry;
-
-    /// <summary>Hold the entry until the slide finishes and consume repeated clicks while waiting.</summary>
-    internal static bool Defer(Node host, MethodInfo entry, object instance, object[] args) {
-        if (entry == null || _invokingDeferredEntry)
-            return false;
-        if (_pending)
-            return true;
-        // Nothing on screen to slide out; the call can proceed at once.
-        if (KitLibHudOps.IsRailOnScreen?.Invoke() != true)
-            return false;
-
-        var tree = host.GetTree();
-        if (tree == null)
-            return false;
-
-        KitLibHudOps.SlideRailOutForEntry?.Invoke();
-        _pending = true;
-        tree.CreateTimer(KitLibHudOps.WrapAnimationSeconds).Timeout += () => {
-            _invokingDeferredEntry = true;
-            try {
-                if (GodotObject.IsInstanceValid(host) && entry.Invoke(instance, args) is Task task)
-                    TaskHelper.RunSafely(task);
-            }
-            catch (Exception ex) {
-                MainFile.Logger.Warn($"KitLib entry slide gate: {ex.Message}");
-            }
-            finally {
-                _invokingDeferredEntry = false;
-                _pending = false;
-            }
-        };
-        return true;
+    internal static void Animate() {
+        try {
+            if (KitLibHudOps.IsRailOnScreen?.Invoke() == true)
+                KitLibHudOps.SlideRailOutForEntry?.Invoke();
+        }
+        catch (Exception ex) {
+            MainFile.Logger.Warn($"KitLib entry slide: {ex.Message}");
+        }
     }
 }
 
-/// <summary>Continue from the main menu loads a run straight away, so it takes the same gate.</summary>
 [HarmonyPatch(typeof(NMainMenu), "OnContinueButtonPressedAsync")]
 internal static class ContinueEntryWrapPatch {
-    [HarmonyPrefix]
-    static bool Prefix(NMainMenu __instance, ref Task __result) {
-        if (!EntrySlideGate.Defer(__instance, EntrySlideGate.ContinueAsync, __instance, Array.Empty<object>()))
-            return true;
-
-        __result = Task.CompletedTask;
-        return false;
-    }
+    static void Prefix() => EntrySlideGate.Animate();
 }
 
 /// <summary>
@@ -169,7 +146,7 @@ internal static class DevCombatReplaySkipPatch {
     }
 }
 
-[HarmonyPatch(typeof(SaveManager), nameof(SaveManager.SaveProgressFile))]
+[HarmonyPatch(typeof(ProgressSaveManager), nameof(ProgressSaveManager.SaveProgress))]
 public static class SaveProgressPatch {
     public static bool Prefix() {
         if (KitLibState.InDevRun) {

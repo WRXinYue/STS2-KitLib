@@ -1,6 +1,7 @@
 using HarmonyLib;
 using KitLib.Progress;
 using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Saves.Managers;
 
 namespace KitLib.Patches;
 
@@ -9,10 +10,10 @@ internal static class ModChangeGuardInitProfilePatch {
     static void Postfix() => ModChangeGuard.TryRun(ModChangeTriggerReason.Startup);
 }
 
-[HarmonyPatch(typeof(SaveManager), nameof(SaveManager.SaveProgressFile))]
+[HarmonyPatch(typeof(ProgressSaveManager), nameof(ProgressSaveManager.SaveProgress))]
 internal static class ModChangeGuardSaveProgressPatch {
     static void Prefix() {
-        if (!ModChangeGuard.CompletedForSession)
+        if (!KitLibState.InDevRun)
             ModChangeGuard.TryRun(ModChangeTriggerReason.SafetyNet);
     }
 }

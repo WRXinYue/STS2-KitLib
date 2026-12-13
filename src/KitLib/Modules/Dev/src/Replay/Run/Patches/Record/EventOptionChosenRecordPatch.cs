@@ -16,36 +16,16 @@ using KitLib.Replay.Patches.Record;
 public static class EventOptionChosenRecordPatch {
     [HarmonyPrefix]
     public static void Prefix(EventOption __instance) {
-        string title = __instance.Title.GetFormattedText();
-        string textKey = __instance.TextKey;
-
-        // Log the event's own Rng counter (used for card generation in events
-        // like Slippery Bridge) alongside the textKey.
-        string eventRngInfo = "";
-        try {
-            var eventModel = typeof(EventOption)
-                .GetField("_eventModel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                ?.GetValue(__instance);
-            if (eventModel == null) {
-                // Try constructor-stored field or property
-                var prop = typeof(EventOption).GetProperty("EventModel",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
-                eventModel = prop?.GetValue(__instance);
-            }
-            if (eventModel is MegaCrit.Sts2.Core.Models.EventModel em && em.Rng != null)
-                eventRngInfo = " eventRng=present";
-        }
-        catch { /* ignore */ }
-
-        string desc = "";
-        try { desc = __instance.Description?.GetFormattedText() ?? ""; }
-        catch { /* ignore */ }
-
         int? idx = EventSelectionPatch.PendingIndex;
         EventSelectionPatch.PendingIndex = null;
-
-        PlayerActionBuffer.RecordVerboseOnly($"[EventOption] Chosen — title='{title}' textKey='{textKey}' index={idx}");
-        var cmd = new ChooseEventOptionCommand(idx ?? -1) { Comment = textKey };
-        PlayerActionBuffer.RecordMinimalOnly(cmd.ToLogString());
+        try {
+            string textKey = __instance.TextKey;
+            PlayerActionBuffer.RecordVerboseOnly($"[EventOption] Chosen — textKey='{textKey}' index={idx}");
+            var cmd = new ChooseEventOptionCommand(idx ?? -1) { Comment = textKey };
+            PlayerActionBuffer.RecordMinimalOnly(cmd.ToLogString());
+        }
+        catch (Exception ex) {
+            KitLog.Warn("Replay", $"Event recording skipped: {ex.Message}");
+        }
     }
 }

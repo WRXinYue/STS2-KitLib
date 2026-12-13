@@ -112,9 +112,9 @@ internal static class ModCharacterProgressLossDetector {
                 loaded.TryGetValue(id, out var loadedStat);
                 var loadedSummary = loadedStat == null
                     ? "missing"
-                    : $"A{loadedStat.MaxAscension} {loadedStat.TotalWins}W/{loadedStat.TotalLosses}L";
+                    : $"A{loadedStat.MaxAscension} {CharacterProgressActivity.Wins(loadedStat)}W/{CharacterProgressActivity.Losses(loadedStat)}L";
                 var backupSummary =
-                    $"A{backupStat.MaxAscension} {backupStat.TotalWins}W/{backupStat.TotalLosses}L";
+                    $"A{backupStat.MaxAscension} {CharacterProgressActivity.Wins(backupStat)}W/{CharacterProgressActivity.Losses(backupStat)}L";
 
                 KitLog.Info("ProgressGuard",
                     $"Startup loss scan: backup {backup.DirectoryName} has mod char " +
@@ -187,7 +187,7 @@ internal static class ModCharacterProgressLossDetector {
         var stampPart = name.AsSpan(0, name.Length - suffix.Length);
         if (!DateTimeOffset.TryParseExact(
                 stampPart,
-                "yyyyMMdd_HHmmss",
+                ["yyyyMMdd_HHmmss", "yyyyMMdd_HHmmss_fffffff"],
                 System.Globalization.CultureInfo.InvariantCulture,
                 System.Globalization.DateTimeStyles.AssumeUniversal,
                 out var timestamp)) {
@@ -218,6 +218,11 @@ internal static class ModCharacterProgressLossDetector {
         if (!result.Success || result.SaveData?.CharStats == null)
             return null;
 
+#if STS2_V115_OR_GREATER
+        // FromJson does not run the game's v26 -> v27 migration. Never compare unmigrated zero defaults.
+        if (result.SaveData.SchemaVersion < 27)
+            return null;
+#endif
         var statsById = new Dictionary<ModelId, CharacterStats>();
         foreach (var stat in result.SaveData.CharStats) {
             if (stat.Id is not { } id || id == ModelId.none)
@@ -232,12 +237,9 @@ internal static class ModCharacterProgressLossDetector {
     }
 
     private static void MergeCharacterStats(CharacterStats existing, CharacterStats incoming) {
-        existing.TotalWins = Math.Max(existing.TotalWins, incoming.TotalWins);
-        existing.TotalLosses = Math.Max(existing.TotalLosses, incoming.TotalLosses);
+        CharacterProgressActivity.MergeCounts(existing, incoming);
         existing.Playtime = Math.Max(existing.Playtime, incoming.Playtime);
         existing.MaxAscension = Math.Max(existing.MaxAscension, incoming.MaxAscension);
-        existing.BestWinStreak = Math.Max(existing.BestWinStreak, incoming.BestWinStreak);
-        existing.CurrentWinStreak = Math.Max(existing.CurrentWinStreak, incoming.CurrentWinStreak);
         existing.PreferredAscension = Math.Max(existing.PreferredAscension, incoming.PreferredAscension);
     }
 }
@@ -249,6 +251,10 @@ internal static class ModCharacterCatalog {
         ModelDb.GetId<Defect>(),
         ModelDb.GetId<Regent>(),
         ModelDb.GetId<Necrobinder>(),
+#if STS2_V115_OR_GREATER
+        ModelDb.GetId<Fool>(),
+        ModelDb.GetId<RotatingCharacter>(),
+#endif
         ModelDb.GetId<RandomCharacter>(),
         ModelDb.GetId<Deprived>(),
         ModelDb.GetId<DeprecatedCharacter>(),

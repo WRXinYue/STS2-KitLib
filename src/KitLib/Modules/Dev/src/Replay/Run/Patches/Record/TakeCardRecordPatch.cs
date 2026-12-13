@@ -32,6 +32,15 @@ public static class TakeCardRecordPatch {
     [HarmonyPrefix]
     [HarmonyPatch("SelectCard")]
     public static void SelectCardPrefix(NCardRewardSelectionScreen __instance, object cardHolder) {
+        try {
+            RecordSelectCardPrefix(__instance, cardHolder);
+        }
+        catch (Exception ex) {
+            KitLog.Warn("Replay", $"Card reward recording skipped: {ex.Message}");
+        }
+    }
+
+    static void RecordSelectCardPrefix(NCardRewardSelectionScreen __instance, object cardHolder) {
         if (ReplayEngine.IsActive) return;
 
         var cardModel = cardHolder.GetType()
@@ -73,6 +82,15 @@ public static class TakeCardRecordPatch {
     [HarmonyPrefix]
     [HarmonyPatch("OnAlternateRewardSelected")]
     public static void OnAlternatePrefix(NCardRewardSelectionScreen __instance, int index) {
+        try {
+            RecordOnAlternatePrefix(__instance, index);
+        }
+        catch (Exception ex) {
+            KitLog.Warn("Replay", $"Card reward recording skipped: {ex.Message}");
+        }
+    }
+
+    static void RecordOnAlternatePrefix(NCardRewardSelectionScreen __instance, int index) {
         if (ReplayEngine.IsActive) return;
 
         var extraOptions = ExtraOptionsField?.GetValue(__instance) as IReadOnlyList<CardRewardAlternative>;

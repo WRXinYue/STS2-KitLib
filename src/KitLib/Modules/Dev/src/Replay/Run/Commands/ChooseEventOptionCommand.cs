@@ -35,15 +35,14 @@ public class ChooseEventOptionCommand : ReplayCommand {
               (Comment != null ? $" ({Comment})" : "");
 
     public override ExecuteResult Execute() {
-        var sync = ReplayState.ActiveEventSynchronizer;
+        var current = ReplayState.LocalEvent(ReplayState.ActiveEventSynchronizer);
 
         // PROCEED sentinel — always consume, even if the sync has been cleared
         // or we're no longer in an EventRoom.  Some events auto-proceed when
         // their sub-combat ends (Battleworn Dummy), so the recorded `-1` has
         // no UI to act on at replay time.
         if (RecordedIndex == ProceedIndex) {
-            bool finished = sync != null && sync.Events.Count > 0 && sync.Events[0].IsFinished;
-            if (!finished)
+            if (current?.IsFinished != true)
                 return ExecuteResult.Ok();
             if (ReplayLiveMode.ConsumeThink(this, out int proceedThinkMs))
                 return ExecuteResult.Retry(proceedThinkMs);
@@ -52,20 +51,17 @@ public class ChooseEventOptionCommand : ReplayCommand {
             return ExecuteResult.Ok();
         }
 
-        if (sync == null)
+        if (current == null)
             return ExecuteResult.Retry(300);
 
         // Event finished — consume PROCEED and advance.
-        if (sync.Events.Count > 0 && sync.Events[0].IsFinished) {
+        if (current.IsFinished) {
             TaskHelper.RunSafely(NEventRoom.Proceed());
             ScheduleFollowUp();
             return ExecuteResult.Ok();
         }
 
-        if (sync.Events.Count == 0)
-            return ExecuteResult.Retry(300);
-
-        var options = sync.Events[0].CurrentOptions;
+        var options = current.CurrentOptions;
         if (RecordedIndex < 0 || RecordedIndex >= options.Count)
             return ExecuteResult.Retry(300);
 
