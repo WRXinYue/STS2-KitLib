@@ -187,6 +187,17 @@ class Adapters(unittest.TestCase):
             self.assertNotIn("private", str(exc.exception))
             self.assertEqual(attempts, opener.return_value.open.call_count)
 
+    @patch.object(http.time, "sleep")
+    @patch.object(http.urllib.request, "build_opener")
+    def test_steam_history_self_redirect_only_retries_the_original_read(self, opener, sleep):
+        url = "https://steamcommunity.com/sharedfiles/filedetails/changelog/781"
+        for method, target, count in [("GET", url, 3), ("POST", url, 1), ("GET", url + "?other", 1)]:
+            opener.reset_mock()
+            opener.return_value.open.side_effect = http.urllib.error.HTTPError(url, 302, "", {"Location": target}, None)
+            with self.assertRaises(ReleaseError):
+                http.request(url, method=method, retry=True)
+            self.assertEqual(count, opener.return_value.open.call_count)
+
     @patch.object(nexus, "env_values", return_value={"NEXUS_API_KEY": "sample-only"})
     def test_nexus_secret_not_exported(self, values):
         with patch.dict(os.environ, clear=True):
