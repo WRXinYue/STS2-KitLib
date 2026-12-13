@@ -66,23 +66,23 @@ internal static partial class DevPanelUI {
 
     internal static StyleBoxFlat CreateMainMenuModalPanelStyle(
         float horizontalMargin = 24, float verticalMargin = 20, int shadowSize = 20) => new() {
-        BgColor = ColOverlayBg,
-        CornerRadiusTopLeft = Radius,
-        CornerRadiusTopRight = Radius,
-        CornerRadiusBottomLeft = Radius,
-        CornerRadiusBottomRight = Radius,
-        ContentMarginLeft = horizontalMargin,
-        ContentMarginRight = horizontalMargin,
-        ContentMarginTop = verticalMargin,
-        ContentMarginBottom = verticalMargin,
-        BorderWidthTop = 1,
-        BorderWidthBottom = 1,
-        BorderWidthLeft = 1,
-        BorderWidthRight = 1,
-        BorderColor = ColOverlayBorder,
-        ShadowColor = new Color(0, 0, 0, 0.40f),
-        ShadowSize = shadowSize
-    };
+            BgColor = ColOverlayBg,
+            CornerRadiusTopLeft = Radius,
+            CornerRadiusTopRight = Radius,
+            CornerRadiusBottomLeft = Radius,
+            CornerRadiusBottomRight = Radius,
+            ContentMarginLeft = horizontalMargin,
+            ContentMarginRight = horizontalMargin,
+            ContentMarginTop = verticalMargin,
+            ContentMarginBottom = verticalMargin,
+            BorderWidthTop = 1,
+            BorderWidthBottom = 1,
+            BorderWidthLeft = 1,
+            BorderWidthRight = 1,
+            BorderColor = ColOverlayBorder,
+            ShadowColor = new Color(0, 0, 0, 0.40f),
+            ShadowSize = shadowSize
+        };
 
     /// <summary>
     /// Transparent click-to-close layer for <see cref="CreateMainMenuModalPanel"/> stacks.
