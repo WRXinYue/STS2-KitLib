@@ -190,14 +190,8 @@ internal static partial class DevPanelUI {
     }
 
     // The hand container is the only node whose content reaches the bottom frame edge; the piles,
-    // end-turn button and energy counter all stop at least 6px short. Skipped while the replay bar
-    // docks: its DockHeight already lifts the same nodes far above the frame, so the two never fight.
+    // end-turn button and energy counter all stop at least 6px short.
     static void ApplyFrameBottomInset() {
-        if (CombatReplayBarUI.IsShowing) {
-            RestoreFrameBottomInset();
-            return;
-        }
-
         var hand = NCombatRoom.Instance?.Ui is Control combatUi
             ? combatUi.GetNodeOrNull<Control>("%Hand")?.GetNodeOrNull<Control>("%CardHolderContainer")
             : null;

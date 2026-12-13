@@ -39,7 +39,6 @@ public readonly partial struct MdiIcon
     public static readonly MdiIcon Shield = new("shield");
     public static readonly MdiIcon SkipBackward = new("skip-backward");
     public static readonly MdiIcon SkipNext = new("skip-next");
-    public static readonly MdiIcon SkipPrevious = new("skip-previous");
     public static readonly MdiIcon Skull = new("skull");
     public static readonly MdiIcon SpeedometerMedium = new("speedometer-medium");
     public static readonly MdiIcon Star = new("star");

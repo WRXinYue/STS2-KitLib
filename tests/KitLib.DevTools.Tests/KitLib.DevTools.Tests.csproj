@@ -17,6 +17,9 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../src/KitLib/Modules/Dev/src/Replay/ReplayPreflight.cs" Link="ReplayPreflight.cs" />
+    <Compile Include="../../src/KitLib/Modules/Dev/src/Replay/Run/ModVersion.cs" Link="ModVersion.cs" />
+    <Compile Include="../../src/KitLib/Modules/Dev/src/Replay/Run/ReplayFormat.cs" Link="ReplayFormat.cs" />
     <Compile Include="../../src/KitLib/Core/User/Progress/ProgressFileSwap.cs" Link="ProgressFileSwap.cs" />
     <Compile Include="..\..\src\KitLib\Modules\Hud\src\DevPerf\DevPerfLine.cs" Link="DevPerf\DevPerfLine.cs" />
     <Compile Include="..\..\src\KitLib\Modules\Hud\src\DevPerf\DevPerfMetrics.cs" Link="DevPerf\DevPerfMetrics.cs" />

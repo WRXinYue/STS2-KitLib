@@ -808,6 +808,7 @@ public static class ReplayDispatcher {
     public static void Reset() {
         ReplayState.Reset();
         _paused = false;
+        _stepping = false;
         _dispatchInProgress = false;
         _lastDispatchedCmd = null;
         MapMoveInFlight = false;
@@ -857,11 +858,11 @@ public static class ReplayDispatcher {
     }
 
     /// <summary>
-    /// Starts a recurring 2-second watchdog that checks for stalled map moves.
-    /// If no command has been dispatched for 5+ seconds and the next command
-    /// is a map move, forces readiness and dispatches it.
+    /// Periodically recheck a stalled map command. Native room transitions
+    /// own map visibility and travel eligibility, even on slow loads.
     /// </summary>
     public static void StartWatchdog() {
+        _lastDispatchTick = System.Environment.TickCount64;
         if (_watchdogRunning) return;
         _watchdogRunning = true;
         ScheduleWatchdogTick();
@@ -881,17 +882,12 @@ public static class ReplayDispatcher {
 
         long elapsed = System.Environment.TickCount64 - _lastDispatchTick;
 
-        if (elapsed >= 5000
-            && ReplayEngine.PeekNext(out ReplayCommand? cmd) && cmd != null
-            && cmd is MapMoveCommand) {
-            // Force-clear blockers so dispatch can proceed.
-            ReplayState.ClearActionInFlight();
-            MapMoveInFlight = false;
-            _dispatchInProgress = false;
-            _lastDispatchedCmd = null;
-            NMapScreen.Instance?.Open();
-            NMapScreen.Instance?.SetTravelEnabled(true);
-            DispatchNow();
+        if (!_paused && elapsed >= 5000 && !MapMoveInFlight && !_dispatchInProgress
+            && ReplayEngine.PeekNext(out var cmd) && cmd is MapMoveCommand
+            && NMapScreen.Instance is { } map && GodotObject.IsInstanceValid(map)
+            && map.IsInsideTree() && map.IsOpen && map.IsTravelEnabled && !map.IsTraveling) {
+            _lastDispatchTick = System.Environment.TickCount64;
+            TryDispatch();
         }
 
         ScheduleWatchdogTick();
@@ -1002,7 +998,7 @@ public static class ReplayDispatcher {
         CheckPreState(cmd);
 
         if (cmd is not ChooseEventOptionCommand and not SelectCardFromScreenCommand
-            && ReplayLiveMode.ConsumeThink(cmd, out int thinkMs)) {
+            && !_paused && ReplayLiveMode.ConsumeThink(cmd, out int thinkMs)) {
             _dispatchInProgress = false;
             _lastDispatchedCmd = null;
             int thinkGen = ++_dispatchGeneration;

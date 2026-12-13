@@ -33,6 +33,9 @@ internal static class ReplayFormat {
     internal static ReplayLog Parse(IReadOnlyList<string> lines) {
         int core = CoreVersion;
         bool sawCore = false;
+        bool invalidHeader = false;
+        string? game = null;
+        string? mod = null;
         string seed = "unknown-seed";
         string character = "unknown-character";
         int ascension = 0;
@@ -48,11 +51,18 @@ internal static class ReplayFormat {
                 if (string.IsNullOrWhiteSpace(line))
                     continue;
                 if (line.StartsWith('#')) {
-                    if (line.StartsWith(CorePrefix, StringComparison.Ordinal)
-                        && int.TryParse(line[CorePrefix.Length..].Trim(), out int parsedCore)) {
-                        core = parsedCore;
+                    if (line.StartsWith("# ReplayCore:", StringComparison.Ordinal)) {
+                        if (sawCore || !line.StartsWith(CorePrefix, StringComparison.Ordinal)
+                            || !int.TryParse(line[CorePrefix.Length..].Trim(), out core))
+                            invalidHeader = true;
                         sawCore = true;
                     }
+                    else if (line.StartsWith(GamePrefix, StringComparison.Ordinal)) {
+                        invalidHeader |= game != null;
+                        game = line[GamePrefix.Length..].Trim();
+                    }
+                    else if (line.StartsWith(ModPrefix, StringComparison.Ordinal))
+                        mod = line[ModPrefix.Length..].Trim();
                     else if (line.StartsWith(SeedPrefix, StringComparison.Ordinal))
                         seed = line[SeedPrefix.Length..].Trim();
                     else if (line.StartsWith(CharacterPrefix, StringComparison.Ordinal))
@@ -76,14 +86,17 @@ internal static class ReplayFormat {
                 inHeader = false;
             }
 
-            if (line.Length > 0 && !line.StartsWith('#'))
+            if (!string.IsNullOrWhiteSpace(line) && !line.StartsWith('#'))
                 commands.Add(line);
         }
 
         if (!sawCore)
             core = 1;
 
-        return new ReplayLog(core, seed, character, ascension, acts, startTime, savePoints, commands);
+        return new ReplayLog(invalidHeader ? -1 : core, seed, character, ascension, acts, startTime, savePoints, commands) {
+            GameVersion = game,
+            RecordedModVersion = mod,
+        };
     }
 
     internal static ReplayLog? TryReadFile(string path) {
@@ -185,6 +198,8 @@ internal sealed class ReplayLog {
     }
 
     internal int CoreVersion { get; }
+    internal string? GameVersion { get; init; }
+    internal string? RecordedModVersion { get; init; }
     internal string Seed { get; }
     internal string CharacterId { get; }
     internal int Ascension { get; }

@@ -114,13 +114,29 @@ public static class ReplayEngine {
     /// <summary>State suffix separator embedded in minimal log entries.</summary>
     private const string StateSeparator = " || ";
 
-    public static void Load(IReadOnlyList<string> commands) {
-        Utils.RngCheckpointLogger.Clear();
-        Utils.RngCheckpointLogger.Log("=== Replay Load ===");
-        _pending.Clear();
-        _recentConsumed.Clear();
+    internal static ReplayCommand? ParseEntry(string raw) {
+        int sepIdx = raw.IndexOf(StateSeparator, StringComparison.Ordinal);
+        string cmdText = sepIdx >= 0 ? raw[..sepIdx] : raw;
+        string? expectedPreState = sepIdx >= 0 ? raw[(sepIdx + StateSeparator.Length)..] : null;
 
-        _loadedCommands = new List<ReplayCommand>();
+        // Strip inline comment: "CommandText # comment"
+        string? comment = null;
+        int commentIdx = cmdText.IndexOf(" # ", StringComparison.Ordinal);
+        if (commentIdx >= 0) {
+            comment = cmdText[(commentIdx + 3)..];
+            cmdText = cmdText[..commentIdx];
+        }
+
+        ReplayCommand? parsed = ReplayCommandParser.TryParse(cmdText);
+        if (parsed != null) {
+            parsed.Comment = comment;
+            parsed.ExpectedPreState = expectedPreState;
+        }
+        return parsed;
+    }
+
+    public static void Load(IReadOnlyList<string> commands) {
+        var entries = new List<ReplayCommand>();
         foreach (string raw in commands) {
             if (string.IsNullOrWhiteSpace(raw))
                 continue;
@@ -128,34 +144,31 @@ public static class ReplayEngine {
             if (raw.StartsWith('#'))
                 continue;
 
-            int sepIdx = raw.IndexOf(StateSeparator, StringComparison.Ordinal);
-            string cmdText = sepIdx >= 0 ? raw[..sepIdx] : raw;
-            string? expectedPreState = sepIdx >= 0 ? raw[(sepIdx + StateSeparator.Length)..] : null;
-
-            // Strip inline comment: "CommandText # comment"
-            string? comment = null;
-            int commentIdx = cmdText.IndexOf(" # ", StringComparison.Ordinal);
-            if (commentIdx >= 0) {
-                comment = cmdText[(commentIdx + 3)..];
-                cmdText = cmdText[..commentIdx];
-            }
-
-            ReplayCommand? parsed = ReplayCommandParser.TryParse(cmdText);
+            var parsed = ParseEntry(raw);
             if (parsed == null) {
                 PlayerActionBuffer.LogToDevConsole(
-                    $"[ReplayEngine] Skipping unparseable command: {cmdText}");
+                    $"[ReplayEngine] Skipping unparseable command: {raw}");
                 continue;
             }
 
-            parsed.Comment = comment;
-            parsed.ExpectedPreState = expectedPreState;
-            _loadedCommands.Add(parsed);
-            _pending.Enqueue(parsed);
+            entries.Add(parsed);
         }
+        LoadParsed(entries, commands.Count);
+    }
+
+    internal static void LoadParsed(List<ReplayCommand> entries, int sourceCount) {
+        Utils.RngCheckpointLogger.Clear();
+        Utils.RngCheckpointLogger.Log("=== Replay Load ===");
+        _pending.Clear();
+        _recentConsumed.Clear();
+
+        _loadedCommands = entries;
+        foreach (var entry in entries)
+            _pending.Enqueue(entry);
 
         _replayActive = _loadedCommands.Count > 0;
         DiagnosticLog.WriteAndEcho("Replay",
-            $"ReplayEngine.Load — parsed={_loadedCommands.Count}/{commands.Count} " +
+            $"ReplayEngine.Load — parsed={_loadedCommands.Count}/{sourceCount} " +
             $"active={_replayActive} activeSeed='{ActiveSeed}'");
         if (_replayActive) {
             ReplayDispatcher.ApplyGameSpeed();

@@ -75,7 +75,13 @@ internal static class DevMainMenuUI {
 
     internal static void LoadFeedbackZip(NMainMenu mainMenu) => OpenFeedbackZipPicker(mainMenu);
 
-    internal static void PlayReplay(NMainMenu mainMenu) => OpenReplayPicker(mainMenu);
+    internal static void PlayReplay(NMainMenu mainMenu) {
+        if (!CombatReplayPlayback.CanPlay(out var error)) {
+            ShowFeedbackImportOverlay(mainMenu, I18N.T("devmenu.replay", "Play Replay"), error, null, null);
+            return;
+        }
+        OpenReplayPicker(mainMenu);
+    }
 
     internal static void StartPseudoCoop(NMainMenu mainMenu) =>
         DevMainMenuPseudoCoopUI.Show(mainMenu, () => DismissOverlays(mainMenu.GetTree()?.Root));
@@ -174,6 +180,7 @@ internal static class DevMainMenuUI {
             CurrentDir = Directory.Exists(official) ? official : CombatReplayPlayback.DefaultRunLogsDirectory()
         };
         // TryPlay routes on the file's own format, so one picker serves official and DevTools replays.
+        dlg.AddFilter("*.mcr,*.replay,*.sts2replay", I18N.T("devmenu.replay.all", "All replays"));
         dlg.AddFilter("*.mcr", I18N.T("devmenu.replay.filter", "Official replay"));
         dlg.AddFilter("*" + CombatReplayPlayback.RunReplayExtension, I18N.T("devmenu.runReplay.filter", "DevTools replay"));
         dlg.AddFilter("*" + CombatReplayPlayback.LegacyRunReplayExtension, I18N.T("devmenu.runReplay.filterLegacy", "DevTools replay (legacy)"));
@@ -200,6 +207,7 @@ internal static class DevMainMenuUI {
 
     private static void StartReplay(NMainMenu mainMenu, string path) {
         var tree = mainMenu.GetTree();
+        DismissOverlays(tree.Root);
         if (!CombatReplayPlayback.TryPlay(path, tree, out var error)) {
             ShowFeedbackImportOverlay(
                 mainMenu,
@@ -209,8 +217,8 @@ internal static class DevMainMenuUI {
                 onConfirm: null);
             return;
         }
-        DismissOverlays(mainMenu.GetTree()?.Root);
-        CombatReplayBarUI.Show(tree);
+        if (CombatReplayPlayback.IsActive)
+            CombatReplayBarUI.Show(tree);
     }
 
     private static void ShowFeedbackImportMessage(NMainMenu mainMenu, string error) {

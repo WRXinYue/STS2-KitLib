@@ -203,12 +203,23 @@ internal static class CombatReplayPlayback {
         return value;
     }
 
-    internal static bool TryPlay(string path, SceneTree tree, out string error) {
-        if (!KitLibState.CanProtectDevRun || !KitLibHarmony.HasPatch(typeof(Patches.Replay.ReplayInputGuardPatch))
-            || !KitLibHarmony.HasPatch(typeof(Patches.Record.SuppressReplayRunHistoryPatch))) {
-            error = I18N.T("devmenu.replay.err.protection", "Cannot play a replay without save protection.");
+    internal static bool CanPlay(out string error) {
+        if (!KitLibHost.IsModuleLoaded(KitLibModuleIds.Dev)) {
+            error = I18N.T("devmenu.replay.err.module", "Enable KitLib.Dev and restart with a matching game build.");
             return false;
         }
+        if (!KitLibState.CanProtectDevRun || !KitLibHarmony.HasPatch(typeof(Patches.Replay.ReplayInputGuardPatch))
+            || !KitLibHarmony.HasPatch(typeof(Patches.Record.SuppressReplayRunHistoryPatch))) {
+            error = I18N.T("devmenu.replay.err.protection", "Save protection unavailable. Check the game and KitLib versions, then restart.");
+            return false;
+        }
+        error = "";
+        return true;
+    }
+
+    internal static bool TryPlay(string path, SceneTree tree, out string error) {
+        if (!CanPlay(out error))
+            return false;
         try {
             return IsRunReplayPath(path) ? TryPlayRun(path, tree, out error) : TryPlayCombat(path, tree, out error);
         }
@@ -239,10 +250,27 @@ internal static class CombatReplayPlayback {
         }
 
         try {
+            var bytes = ReplayPreflight.ReadFile(path);
+            var header = ReplayPreflight.ReadHeader(bytes);
+            var local = ReleaseInfoManager.Instance.ReleaseInfo;
+            if (!ReplayPreflight.SameVersion(header.Version, local?.Version)
+                || (!string.IsNullOrEmpty(local?.Commit) && header.Commit != local.Commit)) {
+                error = I18N.T("devmenu.replay.err.version", "Replay {0}, game {1}. Use the recorded build.",
+                    $"{header.Version} ({header.Commit})", $"{local?.Version} ({local?.Commit})");
+                return false;
+            }
+            if (header.ModelHash != ModelIdSerializationCache.Hash) {
+                error = I18N.T("devmenu.replay.err.models", "Model list differs. Match the recorded game and mods.");
+                return false;
+            }
             var reader = new PacketReader();
-            reader.Reset(File.ReadAllBytes(path));
+            reader.Reset(bytes);
             replay = reader.Read<CombatReplay>();
             return true;
+        }
+        catch (InvalidDataException) {
+            error = I18N.T("devmenu.replay.err.invalid", "Check file integrity and size (up to 64 MiB).");
+            return false;
         }
         catch (Exception ex) {
             error = I18N.T("devmenu.replay.err.load", "Could not read this .mcr: {0}", ex.Message);
@@ -259,7 +287,13 @@ internal static class CombatReplayPlayback {
 
         string[] lines;
         try {
-            lines = File.ReadAllLines(path);
+            using var stream = new MemoryStream(ReplayPreflight.ReadFile(path));
+            using var reader = new StreamReader(stream, new System.Text.UTF8Encoding(false, true));
+            lines = reader.ReadToEnd().ReplaceLineEndings("\n").Split('\n');
+        }
+        catch (InvalidDataException) {
+            error = I18N.T("devmenu.replay.err.invalid", "Check file integrity and size (up to 64 MiB).");
+            return false;
         }
         catch (Exception ex) {
             error = I18N.T("devmenu.runReplay.err.load", "Could not read this replay: {0}", ex.Message);
@@ -267,6 +301,10 @@ internal static class CombatReplayPlayback {
         }
 
         var log = ReplayFormat.Parse(lines);
+        if (log.CoreVersion == -1) {
+            error = I18N.T("devmenu.runReplay.err.header", "Invalid replay header. Check the original file.");
+            return false;
+        }
         if (!ReplayFormat.IsPlayable(log.CoreVersion)) {
             error = log.CoreVersion > ReplayFormat.CoreVersion
                 ? I18N.T(
@@ -283,16 +321,40 @@ internal static class CombatReplayPlayback {
             return false;
         }
 
-        var commands = log.Commands.ToList();
+        var commands = log.Commands;
         if (commands.Count == 0) {
             error = I18N.T("devmenu.runReplay.err.empty", "This replay has no commands.");
             return false;
         }
 
-        CharacterModel? character =
-            ModelDb.AllCharacters.FirstOrDefault(c => c.Id.Entry == log.CharacterId)
-            ?? ModelDb.AllCharacters.FirstOrDefault();
-        if (character == null || NGame.Instance == null) {
+        var version = ReleaseInfoManager.Instance.ReleaseInfo?.Version;
+        if (log.GameVersion is { Length: > 0 } recorded && recorded != "unknown"
+            && !ReplayPreflight.SameVersion(recorded, version)) {
+            error = I18N.T("devmenu.replay.err.version", "Replay {0}, game {1}. Use the recorded build.",
+                recorded, version ?? "?");
+            return false;
+        }
+        var parsed = new List<ReplayCommand>(commands.Count);
+        foreach (var raw in commands) {
+            var entry = ReplayEngine.ParseEntry(raw);
+            if (entry == null) {
+                error = I18N.T("devmenu.runReplay.err.command", "Unknown command #{0}. Check KitLib version {1}.",
+                    parsed.Count + 1, log.RecordedModVersion ?? "?");
+                return false;
+            }
+            parsed.Add(entry);
+        }
+        if (string.IsNullOrWhiteSpace(log.Seed) || log.Seed == "unknown-seed") {
+            error = I18N.T("devmenu.runReplay.err.header", "Invalid replay header. Check the original file.");
+            return false;
+        }
+        var character = ModelDb.AllCharacters.FirstOrDefault(c => c.Id.Entry == log.CharacterId);
+        if (character == null) {
+            error = I18N.T("devmenu.runReplay.err.character", "Character {0} unavailable. Check mods.", log.CharacterId);
+            return false;
+        }
+        var game = NGame.Instance;
+        if (game == null) {
             error = I18N.T("devmenu.runReplay.err.start", "Could not start a run for this replay.");
             return false;
         }
@@ -316,7 +378,7 @@ internal static class CombatReplayPlayback {
                 ReplayEngine.ContextChanged -= OnRunContextChanged;
                 ReplayEngine.ContextChanged += OnRunContextChanged;
                 ReplayDispatcher.GameSpeed = Speeds[_speedIndex];
-                ReplayDispatcher.Load(commands);
+                ReplayEngine.LoadParsed(parsed, commands.Count);
                 ReplayDispatcher.StartDispatchPoll();
                 ReplayEngine.ActiveSeed = log.Seed;
                 ReplayEngine.ActiveActs = log.Acts;
@@ -330,7 +392,7 @@ internal static class CombatReplayPlayback {
                 Changed?.Invoke();
 
                 NAudioManager.Instance?.StopMusic();
-                await NGame.Instance.StartNewSingleplayerRun(
+                await game.StartNewSingleplayerRun(
 #if STS2_V113_OR_GREATER
                     Player.CreateForNewRun(character, new UnlockState(SaveManager.Instance.Progress), NetSingleplayerGameService.defaultNetId),
 #else
@@ -359,10 +421,13 @@ internal static class CombatReplayPlayback {
         StopForMainMenu();
         HideHud?.Invoke();
         try {
+            var game = NGame.Instance;
+            if (game == null)
+                return;
             if (ReplayProgress.Active && RunManager.Instance.IsInProgress)
-                await NGame.Instance.ReturnToMainMenu();
+                await game.ReturnToMainMenu();
             else
-                await NGame.Instance.Transition.FadeIn();
+                await game.Transition.FadeIn();
         }
         finally {
             // Early failure can happen before RunManager even owns a state.
@@ -655,10 +720,6 @@ internal static class CombatReplayPlayback {
                 rm.CleanUp();
 
             ReplayProgress.Enter(progress);
-            var localCommit = ReleaseInfoManager.Instance.ReleaseInfo?.Commit;
-            if (!string.IsNullOrEmpty(localCommit) && replay.gitCommit != localCommit)
-                MainFile.Logger.Warn($"Combat replay git commit {replay.gitCommit} != {localCommit}.");
-
             runState = RunState.FromSerializable(replay.serializableRun);
             if (runState.Players.Count == 0)
                 throw new InvalidOperationException("Replay has no players.");
