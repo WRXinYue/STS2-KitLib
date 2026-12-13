@@ -13,7 +13,6 @@ static class ReplayInputGuardPatch {
     [HarmonyPrefix]
     [HarmonyPatch(typeof(RunManager), "InitializeShared")]
     static void ProtectReplayWrites(ref bool shouldSave) {
-        KitLibState.InReplayRun = CombatReplayPlayback.IsActive;
         if (KitLibState.InReplayRun)
             shouldSave = false;
     }

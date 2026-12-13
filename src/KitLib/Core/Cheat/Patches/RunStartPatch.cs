@@ -47,8 +47,9 @@ internal static class SlotReloadPatch {
 
 [HarmonyPatch(typeof(RunManager), nameof(RunManager.CleanUp))]
 internal static class DevRunCleanupPatch {
-    static void Postfix() {
-        KitLibState.InReplayRun = false;
+    // RunManager clears State in finally, including failed teardown.
+    static void Finalizer() {
+        ReplayProgress.Restore();
         if (KitLibState.InDevRun)
             KitLibState.OnRunEnded();
     }

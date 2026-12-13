@@ -209,16 +209,24 @@ internal static class CombatReplayPlayback {
             error = I18N.T("devmenu.replay.err.protection", "Cannot play a replay without save protection.");
             return false;
         }
-        return IsRunReplayPath(path) ? TryPlayRun(path, tree, out error) : TryPlayCombat(path, tree, out error);
+        try {
+            return IsRunReplayPath(path) ? TryPlayRun(path, tree, out error) : TryPlayCombat(path, tree, out error);
+        }
+        catch (Exception ex) {
+            MainFile.Logger.Warn($"Replay startup failed: {ex}");
+            error = I18N.T("devmenu.replay.err.setup", "Could not prepare a temporary run. See the KitLib log.");
+            return false;
+        }
     }
 
     static bool TryPlayCombat(string path, SceneTree tree, out string error) {
         if (!TryLoad(path, out var replay, out error))
             return false;
+        var progress = ReplayProgress.Prepare();
         Stop();
         _path = path;
         _tree = tree;
-        TaskHelper.RunSafely(PlayAsync(replay, tree));
+        TaskHelper.RunSafely(PlayAsync(replay, tree, progress));
         return true;
     }
 
@@ -289,49 +297,78 @@ internal static class CombatReplayPlayback {
             return false;
         }
 
+        var progress = ReplayProgress.Prepare();
         Stop();
         var rm = RunManager.Instance;
         if (rm is { IsInProgress: true })
             rm.CleanUp();
 
-        _path = path;
-        _tree = tree;
-        _speedIndex = 1;
-        _runSession = true;
-        ReplayEngine.ContextChanged -= OnRunContextChanged;
-        ReplayEngine.ContextChanged += OnRunContextChanged;
-        ReplayDispatcher.GameSpeed = Speeds[_speedIndex];
-        ReplayDispatcher.Load(commands);
-        ReplayDispatcher.StartDispatchPoll();
-        ReplayEngine.ActiveSeed = log.Seed;
-        ReplayEngine.ActiveActs = log.Acts;
-        ReplayEngine.IsReplayRun = true;
-        _rooms.Clear();
-        _rooms.Add(new ReplayRoomSegment(MapPointType.Ancient, RoomType.Event, null, IsStartingBonus: true));
-        if (_seeking)
-            ReplayDispatcher.SetSeeking(true);
-        ShowHud?.Invoke(tree);
-        FinishSeekIfReached();
-        Changed?.Invoke();
-
-        NAudioManager.Instance?.StopMusic();
-        TaskHelper.RunSafely(
-            NGame.Instance.StartNewSingleplayerRun(
-#if STS2_V113_OR_GREATER
-                Player.CreateForNewRun(character, new UnlockState(SaveManager.Instance.Progress), NetSingleplayerGameService.defaultNetId),
-#else
-                character,
-#endif
-                shouldSave: false,
-                ActModel.GetDefaultList(),
-                [],
-                log.Seed,
-                GameMode.Standard,
-#if STS2_V113_OR_GREATER
-                isCustomGame: false,
-#endif
-                log.Ascension));
+        ReplayProgress.Enter(progress);
+        TaskHelper.RunSafely(StartAsync(_session));
         return true;
+
+        async Task StartAsync(int session) {
+            try {
+                _path = path;
+                _tree = tree;
+                _speedIndex = 1;
+                _runSession = true;
+                ReplayEngine.ContextChanged -= OnRunContextChanged;
+                ReplayEngine.ContextChanged += OnRunContextChanged;
+                ReplayDispatcher.GameSpeed = Speeds[_speedIndex];
+                ReplayDispatcher.Load(commands);
+                ReplayDispatcher.StartDispatchPoll();
+                ReplayEngine.ActiveSeed = log.Seed;
+                ReplayEngine.ActiveActs = log.Acts;
+                ReplayEngine.IsReplayRun = true;
+                _rooms.Clear();
+                _rooms.Add(new ReplayRoomSegment(MapPointType.Ancient, RoomType.Event, null, IsStartingBonus: true));
+                if (_seeking)
+                    ReplayDispatcher.SetSeeking(true);
+                ShowHud?.Invoke(tree);
+                FinishSeekIfReached();
+                Changed?.Invoke();
+
+                NAudioManager.Instance?.StopMusic();
+                await NGame.Instance.StartNewSingleplayerRun(
+#if STS2_V113_OR_GREATER
+                    Player.CreateForNewRun(character, new UnlockState(SaveManager.Instance.Progress), NetSingleplayerGameService.defaultNetId),
+#else
+                    character,
+#endif
+                    shouldSave: false,
+                    ActModel.GetDefaultList(),
+                    [],
+                    log.Seed,
+                    GameMode.Standard,
+#if STS2_V113_OR_GREATER
+                    isCustomGame: false,
+#endif
+                    log.Ascension);
+            }
+            catch (Exception ex) {
+                await AbortStartup(session, ex);
+            }
+        }
+    }
+
+    static async Task AbortStartup(int session, Exception error) {
+        MainFile.Logger.Warn($"Replay startup failed: {error}");
+        if (session != _session)
+            return;
+        StopForMainMenu();
+        HideHud?.Invoke();
+        try {
+            if (ReplayProgress.Active && RunManager.Instance.IsInProgress)
+                await NGame.Instance.ReturnToMainMenu();
+            else
+                await NGame.Instance.Transition.FadeIn();
+        }
+        finally {
+            // Early failure can happen before RunManager even owns a state.
+            if (!RunManager.Instance.IsInProgress)
+                ReplayProgress.Restore();
+        }
     }
 
     static void OnRunContextChanged() {
@@ -585,7 +622,7 @@ internal static class CombatReplayPlayback {
         Engine.TimeScale = _savedTimeScale;
     }
 
-    static async Task PlayAsync(CombatReplay replay, SceneTree tree) {
+    static async Task PlayAsync(CombatReplay replay, SceneTree tree, ProgressState progress) {
         int session = _session;
         _active = true;
         _paused = false;
@@ -617,6 +654,7 @@ internal static class CombatReplayPlayback {
             if (rm.IsInProgress)
                 rm.CleanUp();
 
+            ReplayProgress.Enter(progress);
             var localCommit = ReleaseInfoManager.Instance.ReleaseInfo?.Commit;
             if (!string.IsNullOrEmpty(localCommit) && replay.gitCommit != localCommit)
                 MainFile.Logger.Warn($"Combat replay git commit {replay.gitCommit} != {localCommit}.");
@@ -664,15 +702,7 @@ internal static class CombatReplayPlayback {
                 return;
         }
         catch (Exception ex) {
-            MainFile.Logger.Warn($"Combat replay failed: {ex.Message}");
-            KitLibState.OnRunEnded();
-            Stop();
-            try {
-                await game.Transition.FadeIn();
-            }
-            catch (Exception fadeEx) {
-                MainFile.Logger.Warn($"Combat replay FadeIn failed: {fadeEx.Message}");
-            }
+            await AbortStartup(session, ex);
             return;
         }
 
