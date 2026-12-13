@@ -8,6 +8,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-14
+
+### Added
+
+- Open the command palette with / or Ctrl/Cmd+K. Search in English or Chinese, use Tab for actions and /help for examples, or reduce animations with /motion.
+- Use /add card with a name or ID to choose hand, draw, discard, exhaust or deck, set quantity, upgrade and duration, then confirm before adding.
+- Browse and filter the card library and live piles in /cards. Preview upgrades, copy IDs or open the advanced editor.
+- Inspect up to 12 turns in /intent, see uncertain branches and pin the panel. Single-player overrides require confirmation.
+- Use /debug and /debug detail for unobstructed performance, input and replay diagnostics. The default shortcut is Ctrl+Shift+P on macOS and F3 elsewhere.
+- AI clients can connect to /mcp-command for one dev_command tool with 26 commands, on-demand parameter help and previews before changes. Existing MCP endpoints remain available.
+
+### Changed
+
+- Minimal mode hides the frame, notification island, rail and combat rings. Use /ui minimal and /ui restore to switch layouts.
+- Use /replay from the main menu to select a .mcr or .replay file. Playback checks file size, recording format and available version data before starting, and explains incompatible recordings.
+- The bundle targets Stable 0.111.1 and Beta 0.115.0. Unrecognized builds restrict gameplay features to reduce interference with normal runs.
+
+### Fixed
+
+- Replay progress and tutorials are isolated through cleanup so a later normal save does not inherit replay statistics. Playback also protects the original recording and current run.
+- Replay controls no longer reposition the native hand and reward interface. Map playback retries when travel becomes available after slow room transitions.
+- Updated event choice recording for the current game and tightened save-slot reload and incomplete progress backup checks.
+- Fixed a multi-mod loading conflict that could prevent the HUD from starting, and restored keyboard access to the palette and diagnostics on macOS.
+
 ## [0.53.0] - 2026-12-02
 
 ### Added
