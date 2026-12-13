@@ -37,7 +37,10 @@ def team_file(target):
         response = api(f"/team-mods?page={page}&page_size=20", envelope=True)
         for team in response["data"]["mods"]:
             mod = team["mod"]
-            if "kitlib" not in mod["name"].casefold() or mod["game"]["name"].casefold() != "slay the spire 2":
+            if "kitlib" not in mod["name"].casefold() or mod["game"]["name"].casefold() not in (
+                "slay the spire 2",
+                "slay the spire ii",
+            ):
                 continue
             require(
                 team["affiliation"] in ("owner", "contributor") and re.fullmatch(r"[0-9a-fA-F-]+", str(mod["id"])),

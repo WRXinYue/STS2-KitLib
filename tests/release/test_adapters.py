@@ -93,6 +93,14 @@ class Adapters(unittest.TestCase):
         files = dict(mod_files=[dict(id="567", versions_count=1)])
         api.side_effect = [page, files, dict(versions=[dict(version="1.1.0")])]
         nexus.preflight(self.meta)
+        team["mod"]["game"]["name"] = "Slay The Spire II"
+        api.side_effect = [page, files, dict(versions=[dict(version="1.1.0")])]
+        nexus.preflight(self.meta)
+        team["mod"]["game"]["name"] = "Slay the Spire"
+        api.side_effect = [page]
+        with self.assertRaises(ReleaseError):
+            nexus.preflight(self.meta)
+        team["mod"]["game"]["name"] = "Slay The Spire II"
         api.side_effect = [page, files, dict(versions=[dict(version=TAG)])]
         with self.assertRaises(ReleaseError):
             nexus.preflight(self.meta)
