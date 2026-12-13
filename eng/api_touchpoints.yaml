@@ -1143,6 +1143,7 @@ touchpoints:
     kind: method
     sources:
       - src/KitLib/Core/Cheat/Patches/RunStartPatch.cs
+      - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Replay/ReplayInputGuardPatch.cs
 
   - id: RunManager.Launch
     type: RunManager

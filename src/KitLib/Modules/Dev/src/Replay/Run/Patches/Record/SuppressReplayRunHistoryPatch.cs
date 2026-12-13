@@ -19,7 +19,7 @@ namespace KitLib.Replay.Patches.Record;
 public static class SuppressReplayRunHistoryPatch {
     [HarmonyPrefix]
     public static bool Prefix(SerializableRun run, bool victory, bool isAbandoned) {
-        if (!ReplayEngine.IsReplayRun) return true;
+        if (!ReplayEngine.IsReplayRun && !KitLibState.InReplayRun) return true;
         DiagnosticLog.Write("History",
             $"Suppressing run history for replay run — seed={run.SerializableRng?.Seed} victory={victory} abandoned={isAbandoned}");
         return false;

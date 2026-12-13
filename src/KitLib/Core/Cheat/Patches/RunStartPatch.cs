@@ -41,6 +41,7 @@ internal static class SlotReloadPatch {
 [HarmonyPatch(typeof(RunManager), nameof(RunManager.CleanUp))]
 internal static class DevRunCleanupPatch {
     static void Postfix() {
+        KitLibState.InReplayRun = false;
         if (KitLibState.InDevRun)
             KitLibState.OnRunEnded();
     }
@@ -136,7 +137,7 @@ internal static class ContinueEntryWrapPatch {
 [HarmonyPatch(typeof(RunManager), nameof(RunManager.WriteReplay))]
 internal static class DevCombatReplaySkipPatch {
     public static bool Prefix(RunManager __instance, bool stopRecording) {
-        if (!KitLibState.InDevRun && !KitLibState.IsPseudoCoopSession)
+        if (!KitLibState.InDevRun && !KitLibState.InReplayRun && !KitLibState.IsPseudoCoopSession)
             return true;
 
         if (stopRecording && __instance.CombatReplayWriter.IsRecordingReplay)
@@ -149,8 +150,8 @@ internal static class DevCombatReplaySkipPatch {
 [HarmonyPatch(typeof(ProgressSaveManager), nameof(ProgressSaveManager.SaveProgress))]
 public static class SaveProgressPatch {
     public static bool Prefix() {
-        if (KitLibState.InDevRun) {
-            MainFile.Logger.Info("KitLib: Skipping progress save for dev run.");
+        if (KitLibState.InDevRun || KitLibState.InReplayRun) {
+            MainFile.Logger.Info("KitLib: Skipping progress save for dev run or replay.");
             return false;
         }
         return true;

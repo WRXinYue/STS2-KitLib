@@ -96,9 +96,14 @@ public enum RailOpenMode {
 public static class KitLibState {
     static bool _inDevRun;
 
+    // Playback can release its input lock before the game finishes writing
+    // the previous run. Keep this protection until RunManager.CleanUp returns.
+    internal static bool InReplayRun { get; set; }
+
     internal static bool CanProtectDevRun =>
         KitLibHarmony.HasPatch(typeof(Patches.DevRunDisableSavePatch))
         && KitLibHarmony.HasPatch(typeof(Patches.SaveProgressPatch))
+        && KitLibHarmony.HasPatch(typeof(Patches.DevCombatReplaySkipPatch))
         && KitLibHarmony.HasPatch(typeof(Patches.DevRunCleanupPatch))
         && KitLibHarmony.HasPatch(typeof(Patches.CancelDevRunPatch));
 
