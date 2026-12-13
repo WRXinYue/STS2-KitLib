@@ -54,7 +54,7 @@ internal static class SmokeModTestHost {
             && File.Exists(SmokeModPaths.KitLibDll))
             return Alc.LoadFromAssemblyPath(SmokeModPaths.KitLibDll);
 
-        var loader = Path.Combine(SmokeModPaths.RepoRoot, "build", "KitLib", "KitLib.dll");
+        var loader = Path.Combine(SmokeModPaths.BundleDir, "KitLib.dll");
         if (string.Equals(simpleName, "KitLib", StringComparison.OrdinalIgnoreCase) && File.Exists(loader))
             return Alc.LoadFromAssemblyPath(loader);
 
@@ -66,7 +66,7 @@ internal static class SmokeModTestHost {
         if (File.Exists(sts2Candidate))
             return Alc.LoadFromAssemblyPath(sts2Candidate);
 
-        var kitLibDir = Path.Combine(SmokeModPaths.RepoRoot, "build", "KitLib", $"{simpleName}.dll");
+        var kitLibDir = Path.Combine(SmokeModPaths.BundleDir, $"{simpleName}.dll");
         if (File.Exists(kitLibDir))
             return Alc.LoadFromAssemblyPath(kitLibDir);
 

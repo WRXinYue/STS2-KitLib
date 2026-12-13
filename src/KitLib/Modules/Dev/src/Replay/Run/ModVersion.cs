@@ -1,5 +1,8 @@
+using System.Reflection;
+
 namespace KitLib.Replay;
 
 internal static class ModVersion {
-    internal const string Current = "0.1.0";
+    internal static readonly string Current =
+        typeof(ModVersion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "unknown";
 }

@@ -52,7 +52,10 @@ jobs:
       - name: Lint Python scripts
         run: |
           uv sync
-          uv run flake8 scripts
+          uv run flake8 scripts tests/release
+
+      - name: Offline release rehearsal
+        run: make test-release
 
   build:
     name: Build and test (${{ matrix.profile }})
@@ -111,6 +114,9 @@ jobs:
 
       - name: Content mod smoke fixture
         run: make check-smoke-mod
+
+      - name: Module and loader policies
+        run: dotnet test tests/KitLib.Abstractions.Tests -c Debug -p:Sts2Profile=${{ matrix.profile }}
 
       - name: ModPanel and Dev Tools tests
         run: make test

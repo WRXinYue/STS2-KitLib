@@ -120,6 +120,7 @@ internal static class FeedbackReportBuilder {
             extraImages = extra.Select(b => b.FileName).ToList(),
             combatCheckpoint = checkpointDir != null,
             gameAssembly = typeof(MegaCrit.Sts2.Core.Nodes.NGame).Assembly.GetName().Version?.ToString() ?? "",
+            kitLibProduct = KitLib.Replay.ModVersion.Current,
             kitLibAssembly = typeof(KitLibState).Assembly.GetName().Version?.ToString() ?? "",
             mods,
             framework = new {

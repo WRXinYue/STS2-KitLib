@@ -1,0 +1,37 @@
+"""Network helpers. Never return remote errors, presigned URLs or request headers to the CLI."""
+
+import json
+import time
+import urllib.error
+import urllib.request
+from urllib.parse import urlsplit
+
+from lib.release_store import ReleaseError, require
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def request(url, *, method="GET", data=None, headers=None, retry=False, timeout=30):
+    require(urlsplit(url).scheme == "https", "Expected HTTPS")
+    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    for attempt in range(3):
+        try:
+            with urllib.request.build_opener(NoRedirect).open(req, timeout=timeout) as res:
+                return res.read(), res.headers
+        except urllib.error.HTTPError as exc:
+            status = exc.code
+            transient = status in (408, 429, 500, 502, 503, 504)
+            exc.close()
+        except (OSError, TimeoutError):
+            status = "transport"
+            transient = True
+        if not retry or not transient or attempt == 2:
+            raise ReleaseError(f"Remote request failed ({status})") from None
+        time.sleep(2**attempt)
+
+
+def get_json(url, **kwargs):
+    return json.loads(request(url, **kwargs)[0])

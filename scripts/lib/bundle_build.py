@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -28,7 +29,9 @@ def build_bundle(
 
     # Leftover MSBuild/VBCSCompiler nodes hold obj/bin file locks (seen as
     # AbstractionsFacadeGen crashes or MSB3026 copy errors). Same fix as `make build`.
-    subprocess.run(["dotnet", "build-server", "shutdown"], check=False)
+    isolated = os.environ.get("KITLIB_RELEASE_BUILD") == "1"
+    if not isolated:
+        subprocess.run(["dotnet", "build-server", "shutdown"], check=False)
 
     for project in bundle_projects_for(product_id):
         cmd = [
@@ -40,6 +43,8 @@ def build_bundle(
             "-v",
             "minimal",
         ]
+        if isolated:
+            cmd.extend(["--disable-build-servers", "-m:1", "-p:DisableFrameworkModsAfterRestore=true"])
         if sts2_profile:
             cmd.append(f"-p:Sts2Profile={sts2_profile}")
         if resolved_dir:

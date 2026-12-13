@@ -10,6 +10,9 @@ internal static class SmokeModPaths {
     public static string RepoRoot =>
         Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
 
+    public static string BundleDir => Path.Combine(RepoRoot, "build",
+        Environment.GetEnvironmentVariable("KITLIB_RELEASE_TEST") == "1" ? "KitLib-release" : "KitLib");
+
     public static string ModDir => Path.Combine(RepoRoot, "build", "samples", "KitLibSmokeMod");
 
     public static string ModDll =>
@@ -23,7 +26,7 @@ internal static class SmokeModPaths {
             if (Environment.GetEnvironmentVariable("KITLIB_DLL") is { Length: > 0 } fromEnv)
                 return Path.GetFullPath(fromEnv);
 
-            return Path.Combine(RepoRoot, "build", "KitLib", "lib", CompatTarget, "KitLib.Core.dll");
+            return Path.Combine(BundleDir, "lib", CompatTarget, "KitLib.Core.dll");
         }
     }
 

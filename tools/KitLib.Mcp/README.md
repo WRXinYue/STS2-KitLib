@@ -45,9 +45,7 @@ mod. Build it locally only when a client lacks Streamable HTTP support:
 make build-tools TOOLS_RID=win-x64   # or osx-arm64, osx-x64, linux-x64, linux-arm64
 ```
 
-To attach it to a GitHub Release anyway, pass `--with-mcp` to `scripts/publish_release.py` (or set
-`INCLUDE_MCP_EXE=1`). `python3 scripts/release_cli.py nexus --with-mcp` publishes it to the Nexus
-MCP channel; `make zip-mcp` still packages it locally.
+Use `make zip-mcp` to package it locally. The KitLib release pipeline distributes the game mod only.
 
 ## Configuration
 

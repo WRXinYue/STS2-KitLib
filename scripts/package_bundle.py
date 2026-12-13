@@ -192,6 +192,8 @@ def _assert_staging(staging: Path, targets=None) -> None:
             fail(f"Staging incomplete: missing {name}")
     if json.loads((staging / "mod_manifest.json").read_text()) != json.loads(MANIFEST_SRC.read_text()):
         fail("Stale KitLib manifest")
+    if {p.name for p in staging.iterdir()} != {*_ZIP_ROOT_FILES, "lib"}:
+        fail("Unexpected files in the root of the KitLib bundle")
     lib = staging / "lib"
     if not lib.is_dir() or {p.name for p in lib.iterdir()} != expected:
         fail(f"Expected only these variants: {sorted(expected)}")
@@ -268,7 +270,7 @@ def _iter_zip_entries(staging: Path) -> list[tuple[Path, str]]:
     return entries
 
 
-def package_zip(staging: Path, *, version: str = "") -> Path:
+def package_zip(staging: Path, *, version: str = "", output: Path | None = None) -> Path:
     _assert_staging(staging)
     entries = _iter_zip_entries(staging)
     if not entries:
@@ -277,7 +279,7 @@ def package_zip(staging: Path, *, version: str = "") -> Path:
     version = version.strip() or read_product_version(_REPO, BUNDLE_ID)
     if version != _read_version():
         fail("ZIP version must match KitLib.json")
-    zip_path = product_zip_path(_REPO, BUNDLE_ID, version)
+    zip_path = (output / f"{BUNDLE_ID}-v{version}.zip") if output else product_zip_path(_REPO, BUNDLE_ID, version)
     zip_path.parent.mkdir(parents=True, exist_ok=True)
 
     fd, tmp = tempfile.mkstemp(prefix="zip-", suffix=".tmp", dir=zip_path.parent)
@@ -285,7 +287,10 @@ def package_zip(staging: Path, *, version: str = "") -> Path:
     try:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
             for src, arc in entries:
-                zf.write(src, arc)
+                info = zipfile.ZipInfo(arc)
+                info.create_system = 3
+                info.external_attr = 0o100644 << 16
+                zf.writestr(info, src.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
         verify_zip(Path(tmp), staging)
         os.replace(tmp, zip_path)
     except BaseException:
@@ -302,9 +307,9 @@ def package_zip(staging: Path, *, version: str = "") -> Path:
 
 def _copy_staging_to(stage_root: Path) -> Path:
     bundle_dir = stage_root / BUNDLE_ID
-    if stage_root.exists():
-        shutil.rmtree(stage_root)
-    stage_root.mkdir(parents=True)
+    if bundle_dir.exists():
+        fail("Use an empty destination for --stage-dir")
+    stage_root.mkdir(parents=True, exist_ok=True)
     shutil.copytree(STAGING_DIR, bundle_dir)
     print(f"[bundle] Staged bundle: {bundle_dir}")
     return bundle_dir
