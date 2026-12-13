@@ -27,5 +27,6 @@ public static class KitLibHudOps {
 
     public static Func<bool>? HasWrapHost { get; set; }
 
+    public static Action<bool>? ApplyMinimalHud { get; set; }
     public static Action? ToggleWrap { get; set; }
 }

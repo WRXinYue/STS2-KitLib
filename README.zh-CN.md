@@ -35,7 +35,7 @@ KitLib 同时面向 mod 开发者与普通玩家。开发者可以开测试局�
 
 开启开发面板与快捷键后，按 `/` 或 `Ctrl/⌘ + K` 搜索中英文命令。用方向键选择，Tab 补全，Enter 执行，Esc 返回。输入 `/help` 查看示例。
 
-- `F3` 切换纯文字诊断，`Shift + F3` 在性能与回放详情间换页。macOS 可用 `Fn + F3` 或 `/debug detail`。保留现有自定义键位。
+- `F3` 切换纯文字诊断，`Shift + F3` 在性能与回放详情间换页。macOS 默认用 `Ctrl + Shift + P` 切换诊断，输入 `/debug detail` 查看详情。保留现有自定义键位。
 - `/ui minimal` 默认收起边框、通知岛、侧栏与战斗环，`/ui restore` 恢复。用 `Ctrl+B` 临时切换。
 - `/replay` 在主菜单打开录像选择器。回放时可用 `/replay pause`、`/replay speed` 和 `/replay step`。
 - `/cards` 和 `/intent` 打开完整编辑器。`/add card BASH --draw --count 2 --upgrade` 预览并确认添加两张升级卡。支持当前语言的卡名和中文参数，如 `/add card 痛击 --手牌`。默认临时加入手牌，`--deck` 或 `--permanent` 会影响整局牌组。批量添加逐张执行，中断时已加入的牌会保留。

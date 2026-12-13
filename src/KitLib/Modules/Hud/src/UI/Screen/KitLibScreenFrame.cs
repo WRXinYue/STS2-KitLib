@@ -225,6 +225,8 @@ internal static class KitLibScreenFrame {
     }
 
     /// <summary>KitLib's own version from the mod catalog, or empty while the catalog is still filling in.</summary>
+    internal static string VersionStamp => string.IsNullOrEmpty(_stampText) ? ResolveStampText() : _stampText;
+
     private static string ResolveStampText() {
         try {
             foreach (var info in ModRuntime.GetOrderedLoadedMods()) {

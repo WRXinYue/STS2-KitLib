@@ -58,7 +58,12 @@ internal static class KitLibNativeModSettingsBootstrap {
         var stack = CreatePageStack();
         stack.AddChild(KitLibNativeModSettingsUi.CreateAccentColorRow());
         stack.AddChild(KitLibNativeModSettingsUi.CreateNormalRunModeRow());
-        stack.AddChild(KitLibNativeModSettingsUi.CreateRailOpenModeRow());
+        stack.AddChild(KitLibNativeModSettingsUi.CreateBoolToggle(
+            I18N.T("modpanel.kitlib.minimalHud", "Minimal HUD"),
+            I18N.T("modpanel.kitlib.minimalHud.desc",
+                "Hide the frame, sidebar, top notifications and combat rings. Open commands with / or Ctrl/⌘ K."),
+            () => SettingsStore.Current.MinimalHud,
+            SettingsStore.SetMinimalHud));
         stack.AddChild(KitLibNativeModSettingsUi.CreateBoolToggle(
             I18N.T("modpanel.kitlib.diagnosticMode", "Mod panel diagnostic mode"),
             I18N.T("modpanel.kitlib.diagnosticMode.desc",
@@ -85,12 +90,9 @@ internal static class KitLibNativeModSettingsBootstrap {
         stack.AddChild(KitLibNativeModSettingsUi.CreateBoolToggle(
             I18N.T("perfHud.enabled", "Performance overlay"),
             I18N.T("perfHud.enabled.desc",
-                "Fixed top-right debug text for transitions, warmup, and frame spikes. Rebind the toggle hotkey on the Hotkeys page."),
+                "Text diagnostics. Use Ctrl+Shift+P on macOS or F3 elsewhere. Type /debug detail for details."),
             () => SettingsStore.Current.PerfHudEnabled,
-            enabled => {
-                SettingsStore.SetPerfHudEnabled(enabled);
-                KitLibHost.SyncPerfHudOverlay?.Invoke();
-            }));
+            SettingsStore.SetPerfHudEnabled));
         stack.AddChild(KitLibNativeModSettingsUi.CreateBoolToggle(
             I18N.T("perfHud.traceToFile", "Write perf trace to file"),
             I18N.T("perfHud.traceToFile.desc",

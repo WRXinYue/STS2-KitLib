@@ -35,18 +35,24 @@ internal static class KitLibRootServices {
 }
 
 internal partial class KitLibRootServicesNode : CanvasLayer {
+    ulong _lastUsec;
+
     public KitLibRootServicesNode() {
+        TreeEntered += Enter;
+        TreeExiting += Leave;
         Layer = KitLibRootServices.CanvasLayerId;
         ProcessMode = ProcessModeEnum.Always;
     }
 
-    public override void _EnterTree() {
+    void Enter() {
         KitLibRootServices.Instance = this;
-        SetProcess(true);
+        _lastUsec = Time.GetTicksUsec();
+        GetTree().ProcessFrame += Sample;
         Callable.From(EnsureOverlayAttached).CallDeferred();
     }
 
-    public override void _ExitTree() {
+    void Leave() {
+        GetTree().ProcessFrame -= Sample;
         if (KitLibRootServices.Instance == this)
             KitLibRootServices.Instance = null;
     }
@@ -56,7 +62,9 @@ internal partial class KitLibRootServicesNode : CanvasLayer {
         DevPerfOverlayUI.SyncVisibility();
     }
 
-    public override void _Process(double delta) {
-        DevPerfFrameTimeSampler.Process(delta);
+    void Sample() {
+        var now = Time.GetTicksUsec();
+        DevPerfFrameTimeSampler.Process((now - _lastUsec) / 1_000_000d);
+        _lastUsec = now;
     }
 }

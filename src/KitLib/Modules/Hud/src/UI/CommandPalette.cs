@@ -29,7 +29,7 @@ internal sealed partial class CommandPalette : CanvasLayer {
 
     static bool Shortcut(InputEventKey key) =>
         !key.AltPressed && !key.ShiftPressed && (key.Keycode == Key.K && (key.CtrlPressed || key.MetaPressed)
-        || key.Keycode == Key.Slash && !key.CtrlPressed && !key.MetaPressed && !OfficialGameInput.UsesPlayerKeyboardShortcut(Key.Slash));
+        || (key.Keycode == Key.Slash || key.PhysicalKeycode == Key.Slash || key.Unicode == '/') && !key.CtrlPressed && !key.MetaPressed && !OfficialGameInput.UsesPlayerKeyboardShortcut(key.Keycode));
 
     internal static bool TryOpen(InputEventKey key, Viewport viewport) {
         if (!SettingsStore.Current.HotkeysEnabled || !KitLibState.IsActive || IsOpen ||
@@ -46,7 +46,13 @@ internal sealed partial class CommandPalette : CanvasLayer {
         return true;
     }
 
-    public override void _Ready() {
+    // Satellite builds use GodotSharp without generated virtual callbacks.
+    public CommandPalette() {
+        Ready += Build;
+        TreeExiting += Disconnect;
+    }
+
+    void Build() {
         _current = this;
         DevPerfOverlayUI.SyncExisting();
         Layer = 110;
@@ -97,6 +103,12 @@ internal sealed partial class CommandPalette : CanvasLayer {
         _footer.CustomMinimumSize = new Vector2(0, 33);
         list.AddChild(_footer);
         _query.TextChanged += _ => Refresh();
+        _query.GuiInput += OnKey;
+        _query.KeepEditingOnTextSubmit = true;
+        _query.TextSubmitted += _ => {
+            if (!_query.HasImeText()) Execute(_selected);
+        };
+        GetTree().ProcessFrame += CheckScene;
         _box.GuiInput += e => {
             if (e is InputEventMouseButton { Pressed: true } mouse) {
                 if (mouse.ButtonIndex == MouseButton.WheelDown) Move(1);
@@ -121,12 +133,13 @@ internal sealed partial class CommandPalette : CanvasLayer {
         _box.Position = new Vector2((size.X - 740 * scale) / 2, size.Y * 0.11f);
     }
 
-    public override void _Process(double delta) {
+    void CheckScene() {
         if (!_closing && (NGame.Instance?.Transition?.InTransition == true || !KitLibState.IsActive))
             Close(false);
     }
 
-    public override void _ExitTree() {
+    void Disconnect() {
+        GetTree().ProcessFrame -= CheckScene;
         GetViewport().SizeChanged -= Layout;
         if (_current == this) {
             _current = null;
@@ -144,9 +157,11 @@ internal sealed partial class CommandPalette : CanvasLayer {
             _previous.GrabFocus();
     }
 
-    public override void _Input(InputEvent input) {
-        if (_closing || input is not InputEventKey { Pressed: true } k || DisplayServer.ImeGetText().Length != 0) return;
+    void OnKey(InputEvent input) {
+        if (_closing || input is not InputEventKey { Pressed: true } k || _query.HasImeText()) return;
         switch (k.Keycode) {
+            case Key.Enter or Key.KpEnter when k.Echo:
+                break;
             case Key.Escape:
                 if (_confirm) Refresh(); else Close();
                 break;
@@ -155,10 +170,8 @@ internal sealed partial class CommandPalette : CanvasLayer {
             case Key.Tab:
                 if (!_busy && !_confirm && _items.Count > 0) Fill(_items[_selected].Command + " ");
                 break;
-            case Key.Enter or Key.KpEnter:
-                if (!k.Echo) Execute(_selected);
-                break;
             case Key.F3 when !k.AltPressed && !k.CtrlPressed && !k.MetaPressed:
+            case Key.P when k.CtrlPressed && k.ShiftPressed && !k.AltPressed && !k.MetaPressed:
                 if (k.Echo) break;
                 _query.ReleaseFocus();
                 if (Hotkeys.DevPerfHotkeys.TryHandle(k, GetViewport())) Close(); else _query.GrabFocus();
@@ -230,9 +243,7 @@ internal sealed partial class CommandPalette : CanvasLayer {
 
 
     void Minimal(bool enabled) {
-        SettingsStore.Current.MinimalHud = enabled;
-        SettingsStore.Save();
-        KitLibScreenFrame.SetWrapShown(!enabled, animated: true);
+        SettingsStore.SetMinimalHud(enabled);
         Close();
     }
 
@@ -244,7 +255,9 @@ internal sealed partial class CommandPalette : CanvasLayer {
             _items.Add(new("/add card BASH --", L("Choose a pile and options", "查看中英文参数与目标牌堆"), () => Fill("/add card BASH --")));
             _items.Add(new("/debug detail", L("Input and replay diagnostics", "查看输入和回放状态"), () => Fill("/debug detail")));
             _items.Add(new("/commands", L("All commands", "全部命令"), () => Fill("/")));
-            Message(L("Ctrl/⌘ K or /    F3 diagnostics    Shift+F3 page    Tab complete", "Ctrl/⌘ K 或 / 唤出    F3 诊断    Shift+F3 换页    Tab 补全"));
+            var toggle = SettingsStore.Current.HotkeyTogglePerfHud.FormatLabel();
+            Message(L($"Ctrl/⌘ K or /    {toggle} diagnostics    /debug detail    Tab complete",
+                $"Ctrl/⌘ K 或 / 唤出    {toggle} 诊断    /debug detail 详情    Tab 补全"));
             return;
         }
         if (query == "commands") query = "";
@@ -290,7 +303,8 @@ internal sealed partial class CommandPalette : CanvasLayer {
         Tool("cards", "Browse and edit cards", "查看、编辑、升级和移除卡牌", DevPanel.OpenCards, "改牌 牌堆 手牌 卡片 卡牌");
         Add("add card", "Add a card by ID or name", "按 ID 或名称加牌", () => Fill("/add card "), "加牌 添加卡片 加卡");
         Tool("intent", "Inspect and edit enemy moves", "查看和编辑敌人意图", DevPanel.OpenEnemyIntent, "意图 敌人 行动");
-        Add("debug", "Toggle diagnostics", "切换诊断信息", () => Open(() =>
+        var binding = SettingsStore.Current.HotkeyTogglePerfHud.FormatLabel();
+        Add("debug", $"Toggle diagnostics    {binding}", $"切换诊断信息    {binding}", () => Open(() =>
             DevPerfOverlayUI.SetPage(!SettingsStore.Current.PerfHudEnabled)), "帧率 卡顿 性能 fps f3 内存");
         Tool("logs", "Open logs", "查看日志与错误", DevPanel.OpenLogs, "报错 错误 日志");
         Add("help", "Command manual", "命令手册", () => Fill("/help"), "帮助 手册");

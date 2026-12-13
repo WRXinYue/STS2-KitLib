@@ -80,6 +80,7 @@ public static class ModuleEntry {
         KitLibHudOps.IsRailOnScreen = () => MainMenuRailHost.IsRailOnScreen;
         KitLibHudOps.SlideRailOutForEntry = MainMenuRailHost.SlideOutForEntry;
         KitLibHudOps.HasWrapHost = () => KitLibScreenFrame.HasWrapHost;
+        KitLibHudOps.ApplyMinimalHud = enabled => KitLibScreenFrame.SetWrapShown(!enabled, animated: true);
         KitLibHudOps.ToggleWrap = () => KitLibScreenFrame.ToggleWrapShown(animated: true);
     }
 

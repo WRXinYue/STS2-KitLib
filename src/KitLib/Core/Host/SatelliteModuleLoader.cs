@@ -62,7 +62,9 @@ internal static class SatelliteModuleLoader {
     }
 
     static void PreloadBundledAssemblies(string modDir, IReadOnlyDictionary<string, bool> enabled) {
-        foreach (var spec in LoadOrder) {
+        // Resolve the dependency before assembly-load callbacks can inspect HUD.
+        // Initialization still follows LoadOrder and the normal module policy.
+        foreach (var spec in LoadOrder.OrderByDescending(s => s.ModuleId == ModuleIds.Dev)) {
             // Hud references Dev types directly. Resolve the assembly before JIT even when
             // Dev features are off. TryLoadModule still gates its initializer and patches.
             bool hudDependency = spec.ModuleId == ModuleIds.Dev
