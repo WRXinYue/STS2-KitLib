@@ -23,6 +23,7 @@ internal static class McpBridge {
     private const string HealthPath = "/health";
     private const string LegacyPath = "/messages";
     private const string McpPath = "/mcp";
+    private const string McpCommandPath = "/mcp-command";
     private const string McpCorePath = "/mcp-core";
 
     private static readonly DateTime StartedAt = DateTime.UtcNow;
@@ -73,38 +74,42 @@ internal static class McpBridge {
         ThreadPool.QueueUserWorkItem(_ => StartCore());
     }
 
+    internal static void RegisterTools(McpToolRegistry registry) {
+        registry.Register(new GameStateTool());
+        registry.Register(new CombatActionTool());
+        registry.Register(new GetSelectionStateTool());
+        registry.Register(new SelectionActionTool());
+        registry.Register(new GetCombatStatsTool());
+        registry.Register(new MapActionTool());
+        registry.Register(new GetMapStateTool());
+        registry.Register(new DevGetSessionTool());
+        registry.Register(new DevListSaveSlotsTool());
+        registry.Register(new DevTagSaveSlotTool());
+        registry.Register(new DevLoadSaveSlotTool());
+        registry.Register(new DevStartTestRunTool());
+        registry.Register(new DevListCardsTool());
+        registry.Register(new DevAddCardTool());
+        registry.Register(new DevCommandTool(registry));
+        registry.Register(new DevRemoveCardTool());
+        registry.Register(new DevAddRelicTool());
+        registry.Register(new DevHoverTool());
+        registry.Register(new DevListMonstersTool());
+        registry.Register(new DevListEnemiesTool());
+        registry.Register(new DevAddMonsterTool());
+        registry.Register(new DevSetCheatTool());
+        registry.Register(new DevSetStatTool());
+        registry.Register(new DevWaitPhaseTool());
+        registry.Register(new DevReadTextTool());
+        registry.Register(new DevScreenshotTool());
+        registry.Register(new DevCombatTurnTool());
+        registry.Register(new DevBatchTool(registry));
+    }
+
     internal static void StartCore() {
         if (_listener != null || !KitLibBootstrapGate.CanStartHttpListener)
             return;
 
-        Tools.Register(new GameStateTool());
-        Tools.Register(new CombatActionTool());
-        Tools.Register(new GetSelectionStateTool());
-        Tools.Register(new SelectionActionTool());
-        Tools.Register(new GetCombatStatsTool());
-        Tools.Register(new MapActionTool());
-        Tools.Register(new GetMapStateTool());
-        Tools.Register(new DevGetSessionTool());
-        Tools.Register(new DevListSaveSlotsTool());
-        Tools.Register(new DevTagSaveSlotTool());
-        Tools.Register(new DevLoadSaveSlotTool());
-        Tools.Register(new DevStartTestRunTool());
-        Tools.Register(new DevListCardsTool());
-        Tools.Register(new DevAddCardTool());
-        Tools.Register(new DevCommandTool());
-        Tools.Register(new DevRemoveCardTool());
-        Tools.Register(new DevAddRelicTool());
-        Tools.Register(new DevHoverTool());
-        Tools.Register(new DevListMonstersTool());
-        Tools.Register(new DevListEnemiesTool());
-        Tools.Register(new DevAddMonsterTool());
-        Tools.Register(new DevSetCheatTool());
-        Tools.Register(new DevSetStatTool());
-        Tools.Register(new DevWaitPhaseTool());
-        Tools.Register(new DevReadTextTool());
-        Tools.Register(new DevScreenshotTool());
-        Tools.Register(new DevCombatTurnTool());
-        Tools.Register(new DevBatchTool(Tools));
+        RegisterTools(Tools);
 
         try {
             _cts = new CancellationTokenSource();
@@ -163,26 +168,30 @@ internal static class McpBridge {
                 case LegacyPath when req.HttpMethod == "POST": {
                         if (!await EnsureAuthorizedAsync(req, res))
                             return;
-                        var body = await HandleLegacyJsonRpcAsync(req, coreOnly: false);
+                        var body = await HandleLegacyJsonRpcAsync(req, McpProfile.Full);
                         await WriteJsonAsync(res, 200, body);
                         return;
                     }
 
                 case McpPath when req.HttpMethod == "POST":
-                    await HandleMcpPostAsync(req, res, coreOnly: false);
+                    await HandleMcpPostAsync(req, res, McpProfile.Full);
                     return;
 
                 case McpCorePath when req.HttpMethod == "POST":
-                    await HandleMcpPostAsync(req, res, coreOnly: true);
+                    await HandleMcpPostAsync(req, res, McpProfile.Core);
                     return;
 
-                case McpPath or McpCorePath when req.HttpMethod == "GET":
+                case McpCommandPath when req.HttpMethod == "POST":
+                    await HandleMcpPostAsync(req, res, McpProfile.Command);
+                    return;
+
+                case McpPath or McpCorePath or McpCommandPath when req.HttpMethod == "GET":
                     // No server-initiated SSE stream; MCP allows 405 here.
                     res.AddHeader("Allow", "POST, DELETE");
                     await WriteJsonAsync(res, 405, """{"error":"SSE stream not supported; use POST /mcp"}""");
                     return;
 
-                case McpPath or McpCorePath when req.HttpMethod == "DELETE":
+                case McpPath or McpCorePath or McpCommandPath when req.HttpMethod == "DELETE":
                     // The bridge is stateless; sessions need no explicit termination.
                     res.AddHeader("Allow", "POST");
                     await WriteJsonAsync(res, 405, """{"error":"Session termination not supported"}""");
@@ -202,7 +211,7 @@ internal static class McpBridge {
     }
 
     /// <summary>MCP Streamable HTTP: one JSON-RPC message per POST, JSON response or 202 for notifications.</summary>
-    private static async Task HandleMcpPostAsync(HttpListenerRequest req, HttpListenerResponse res, bool coreOnly) {
+    private static async Task HandleMcpPostAsync(HttpListenerRequest req, HttpListenerResponse res, McpProfile profile) {
         if (!await EnsureAuthorizedAsync(req, res))
             return;
 
@@ -255,7 +264,7 @@ internal static class McpBridge {
 
         string? response;
         try {
-            response = await DispatchAsync(msg, coreOnly);
+            response = await DispatchAsync(msg, profile);
         }
         catch (Exception ex) {
             response = McpJsonRpc.Error(msg["id"], -32603, ex.Message);
@@ -277,7 +286,7 @@ internal static class McpBridge {
     }
 
     /// <summary>Legacy endpoint used by <c>tools/KitLib.Mcp</c>; always answers 200 with a JSON body.</summary>
-    private static async Task<string> HandleLegacyJsonRpcAsync(HttpListenerRequest req, bool coreOnly) {
+    private static async Task<string> HandleLegacyJsonRpcAsync(HttpListenerRequest req, McpProfile profile) {
         using var reader = new StreamReader(req.InputStream, req.ContentEncoding);
         var rawJson = await reader.ReadToEndAsync();
 
@@ -286,7 +295,7 @@ internal static class McpBridge {
             if (msg == null)
                 return McpJsonRpc.Error(null, -32700, "Parse error");
 
-            return await DispatchAsync(msg, coreOnly) ?? "";
+            return await DispatchAsync(msg, profile) ?? "";
         }
         catch (Exception ex) {
             return McpJsonRpc.Error(null, -32603, ex.Message);
@@ -294,7 +303,7 @@ internal static class McpBridge {
     }
 
     /// <summary>Routes one JSON-RPC message. Returns <c>null</c> for notifications (no response).</summary>
-    private static async Task<string?> DispatchAsync(JsonObject msg, bool coreOnly) {
+    private static async Task<string?> DispatchAsync(JsonObject msg, McpProfile profile) {
         var method = msg["method"]?.GetValue<string>() ?? "";
         var paramsObj = msg["params"] as JsonObject;
 
@@ -307,19 +316,20 @@ internal static class McpBridge {
         switch (method) {
             case "initialize": {
                     var init = BuildInitializeResult(paramsObj);
+                    if (profile == McpProfile.Command) init["instructions"] = CommandCatalog.Instructions;
                     KitLog.Debug("McpBridge",
-                        $"initialize client={ClientLabel(paramsObj)} protocol={init["protocolVersion"]} core={coreOnly}");
+                        $"initialize client={ClientLabel(paramsObj)} protocol={init["protocolVersion"]} profile={profile}");
                     return McpJsonRpc.Result(id, init);
                 }
 
             case "tools/list": {
-                    var schemas = Tools.ListToolSchemas(coreOnly);
-                    KitLog.Debug("McpBridge", $"tools/list core={coreOnly} count={schemas.Count}");
+                    var schemas = Tools.ListToolSchemas(profile);
+                    KitLog.Debug("McpBridge", $"tools/list profile={profile} count={schemas.Count}");
                     return McpJsonRpc.Result(id, new JsonObject { ["tools"] = schemas });
                 }
 
             case "tools/call":
-                return await HandleToolCallAsync(id, paramsObj, coreOnly);
+                return await HandleToolCallAsync(id, paramsObj, profile);
 
             case "ping":
                 return McpJsonRpc.Result(id, new JsonObject());
@@ -352,13 +362,13 @@ internal static class McpBridge {
         return string.IsNullOrEmpty(name) ? "unknown" : $"{name}/{version ?? "?"}";
     }
 
-    private static async Task<string> HandleToolCallAsync(JsonNode? id, JsonObject? paramsObj, bool coreOnly) {
+    private static async Task<string> HandleToolCallAsync(JsonNode? id, JsonObject? paramsObj, McpProfile profile) {
         var toolName = paramsObj?["name"]?.GetValue<string>() ?? "";
         var args = paramsObj?["arguments"]?.AsObject();
 
-        if (coreOnly && !McpToolCatalog.IsCore(toolName)) {
+        if (!CommandCatalog.Exposes(profile, toolName)) {
             return McpJsonRpc.Result(id, McpToolRegistry.ErrorResult(
-                $"Tool '{toolName}' is not exposed by the Core endpoint; connect to /mcp for the full set."));
+                $"Tool '{toolName}' is not exposed by the {profile} endpoint; connect to /mcp for the full set."));
         }
 
         try {

@@ -8,13 +8,38 @@ the game runs on.
 
 | Endpoint | Meaning |
 |---|---|
-| `POST http://127.0.0.1:9877/mcp` | MCP Streamable HTTP, **full** tool set (27 tools) |
+| `POST http://127.0.0.1:9877/mcp-command` | One tool, **dev_command**, with on-demand command help |
+| `POST http://127.0.0.1:9877/mcp` | MCP Streamable HTTP, **full** tool set (28 tools) |
 | `POST http://127.0.0.1:9877/mcp-core` | Same transport, **Core** tool profile (11 tools: state / combat / map / wait / session / read-text / screenshot) for token-sensitive clients |
 | `GET /health` | Readiness + version / tool counts / uptime (used by `make dev-session`) |
 | `POST /messages` | Legacy JSON-RPC used by the optional stdio proxy below |
 
 The game must be running with KitLib and its **Dev Tools** module enabled
 (game mod list → KitLib → Dev Tools). The server starts with the main menu.
+
+## One tool for AI clients
+
+Point the HTTP client at `http://127.0.0.1:9877/mcp-command` and refresh its tool list. The endpoint uses the same authentication and game-thread dispatch as the full profile. Its single tool can change game state. Use the Core endpoint for the smaller gameplay subset. The command profile does not expose batch calls, console evaluation, arbitrary tool names or screenshot file writes.
+
+Call `dev_command` with one of the following argument objects per call.
+
+```json
+{"command":"/help"}
+```
+
+```json
+{"command":"/help /cards"}
+```
+
+```json
+{"command":"/cards","params":{"target":"draw"}}
+```
+
+```json
+{"command":"/add card","params":{"card_id":"BASH","target":"draw","count":2,"upgrade":true}}
+```
+
+The last example previews the same request as `/add card BASH --draw --count 2 --upgrade`. Use either structured params or inline card flags. Changes require explicit `"confirm":true` at the top level. Adding cards also requires an exact ID. A preview describes the request and does not reserve game state. Recheck the current run before confirming. Use `/help /turn`, `/help /map action` and other per-command lookups to discover parameters. `/intent` returns enemy information, without applying overrides.
 
 ## Registering with MCP clients
 
@@ -26,7 +51,7 @@ The game must be running with KitLib and its **Dev Tools** module enabled
   config:
     serverName: kitlib
     transport: streamable-http
-    url: http://127.0.0.1:9877/mcp
+    url: http://127.0.0.1:9877/mcp-command
     toolCallTimeoutMs: 120000
 ```
 

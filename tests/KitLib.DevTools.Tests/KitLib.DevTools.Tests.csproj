@@ -30,5 +30,6 @@
     <Compile Include="..\..\src\KitLib\Modules\Hud\src\DevPerf\DevPerfTransitionStore.cs" Link="DevPerf\DevPerfTransitionStore.cs" />
     <Compile Include="..\..\src\KitLib\Modules\Dev\src\Mcp\McpProtocol.cs" Link="Mcp\McpProtocol.cs" />
     <Compile Include="..\..\src\KitLib\Modules\Dev\src\Mcp\McpToolCatalog.cs" Link="Mcp\McpToolCatalog.cs" />
+    <Compile Include="..\..\src\KitLib\Modules\Dev\src\Mcp\CommandCatalog.cs" Link="Mcp\CommandCatalog.cs" />
   </ItemGroup>
 </Project>

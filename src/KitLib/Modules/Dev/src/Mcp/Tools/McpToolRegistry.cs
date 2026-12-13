@@ -16,6 +16,7 @@ internal sealed class McpToolRegistry {
         "dev_hover",
         "dev_screenshot",
         "dev_batch",
+        "dev_command",
         "get_game_state",
         "get_map_state",
         "get_selection_state",
@@ -43,10 +44,12 @@ internal sealed class McpToolRegistry {
 
     public IEnumerable<string> ListToolNames() => _tools.Keys;
 
-    public JsonArray ListToolSchemas(bool coreOnly = false) {
+    internal JsonObject Schema(string name) => JsonNode.Parse(_tools[name].InputSchemaJson)!.AsObject();
+
+    public JsonArray ListToolSchemas(McpProfile profile = McpProfile.Full) {
         var arr = new JsonArray();
         foreach (var tool in _tools.Values) {
-            if (coreOnly && !McpToolCatalog.IsCore(tool.Name))
+            if (!CommandCatalog.Exposes(profile, tool.Name))
                 continue;
 
             var schema = new JsonObject {
