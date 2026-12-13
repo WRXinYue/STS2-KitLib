@@ -35,7 +35,7 @@ Main-menu mod list and per-mod settings. Complements the official mod manager; i
 
 With the developer panel and hotkeys enabled, press `/` or `Ctrl/⌘ + K`. Search in English or Chinese, navigate with the arrows, complete with Tab, select with Enter and cancel with Esc. Type `/help` for examples.
 
-- `F3` toggles text diagnostics. Use `Shift + F3` to switch pages, or `/debug detail` on keyboards with reserved function keys. Custom bindings stay in place.
+- `F3` toggles text diagnostics. Use `Shift + F3` to switch pages, or `/debug detail` on keyboards with reserved function keys. The default toggle on macOS is `Ctrl + Shift + P`. Custom bindings stay in place.
 - `/ui minimal` starts scenes with the frame, notification island, rail and combat rings hidden. Use `/ui restore` to restore them or `Ctrl+B` for a temporary toggle.
 - `/replay` opens the file picker on the main menu. During playback use `/replay pause`, `/replay speed` or `/replay step`.
 - `/cards` and `/intent` open the editors. Try `/add card BASH --draw --count 2 --upgrade`. Review before confirming. Use an ID or localized title. Adds default to temporary hand cards. `--deck` or `--permanent` affects the run deck. A failed batch keeps cards already added.

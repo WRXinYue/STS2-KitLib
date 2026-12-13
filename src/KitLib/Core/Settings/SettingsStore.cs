@@ -57,6 +57,12 @@ public static class SettingsStore {
         Save();
     }
 
+    public static void SetMinimalHud(bool enabled) {
+        Current.MinimalHud = enabled;
+        Save();
+        KitLibHudOps.ApplyMinimalHud?.Invoke(enabled);
+    }
+
     public static void SetNormalRunMode(NormalRunMode mode) {
         Current.NormalRunMode = mode.ToString();
         KitLibState.NormalRunMode = mode;

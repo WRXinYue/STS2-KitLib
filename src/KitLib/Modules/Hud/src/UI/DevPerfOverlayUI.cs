@@ -75,7 +75,7 @@ internal static class DevPerfOverlayUI {
     sealed partial class DevPerfOverlayHost : Control {
         readonly List<Label> _labels = new();
         readonly List<DevPerfLine> _providers = new();
-        double _elapsed;
+        readonly Godot.Timer _timer = new() { WaitTime = 0.25, IgnoreTimeScale = true };
         int _used;
         int _row;
         int _font;
@@ -84,6 +84,8 @@ internal static class DevPerfOverlayUI {
 
         public DevPerfOverlayHost() {
             Name = RootName;
+            _timer.Timeout += Refresh;
+            AddChild(_timer);
             MouseFilter = MouseFilterEnum.Ignore;
             TreeExiting += () => {
                 if (_overlay == this) _overlay = null;
@@ -92,19 +94,15 @@ internal static class DevPerfOverlayUI {
 
         public void SyncVisibility() {
             Visible = ShouldShow();
-            SetProcess(Visible);
-            if (Visible && IsInsideTree()) Refresh();
-        }
-
-        public override void _Process(double delta) {
-            _elapsed += delta;
-            if (_elapsed < 0.25) return;
-            if (!ShouldShow()) SyncVisibility();
-            else Refresh();
+            if (!Visible) _timer.Stop();
+            else if (IsInsideTree()) {
+                Refresh();
+                _timer.Start();
+            }
         }
 
         void Refresh() {
-            _elapsed = 0;
+            if (!ShouldShow()) { SyncVisibility(); return; }
             _used = _row = 0;
             _right = false;
             _size = GetViewport().GetVisibleRect().Size;
@@ -135,7 +133,7 @@ internal static class DevPerfOverlayUI {
                 _right = true;
                 _row = 0;
                 Line($"STS2   /   {Sts2RuntimeProfile.RawVersion}   {Sts2RuntimeProfile.Current}", heading: true);
-                Line($"KitLib {typeof(KitLibState).Assembly.GetName().Version}   {OS.GetName()}");
+                Line($"{KitLibScreenFrame.VersionStamp}   {OS.GetName()}");
                 Line($"{_size.X:F0} × {_size.Y:F0}   Scale {Engine.TimeScale:F2}×");
                 if (Sts2RuntimeProfile.AllowHighRiskModules) {
                     RunLines();

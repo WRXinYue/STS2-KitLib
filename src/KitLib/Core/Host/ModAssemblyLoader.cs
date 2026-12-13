@@ -186,7 +186,9 @@ internal static class ModAssemblyLoader {
             || !string.Equals(fileSimple, requestedSimple, StringComparison.OrdinalIgnoreCase))
             return null;
 
-        return PreloadIntoContext(context, path);
+        // A resolver in another mod can request a satellite in Default while HUD
+        // is loading. Binding it there gives Godot types a second identity.
+        return PreloadIntoContext(IsSatellite(fileSimple) ? ModContext : context, path);
     }
 
     static Assembly PreloadIntoContext(AssemblyLoadContext context, string path) {
@@ -200,12 +202,14 @@ internal static class ModAssemblyLoader {
 
     internal static Assembly? GetLoadedAssembly(string? simpleName) => FindLoaded(simpleName);
 
+    static bool IsSatellite(string? name) => name is "KitLib.Dev" or "KitLib.Hud" or "KitModPanel";
+
     static Assembly? FindLoaded(string? simpleName) {
         if (string.IsNullOrEmpty(simpleName))
             return null;
 
         var existing = FindLoadedInContext(ModContext, simpleName);
-        if (existing != null)
+        if (existing != null || IsSatellite(simpleName))
             return existing;
 
         foreach (var context in AssemblyLoadContext.All) {
