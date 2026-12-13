@@ -38,6 +38,9 @@ jobs:
       - name: Restore solution
         run: dotnet restore KitLib.sln
 
+      - name: Build content mod references for format analysis
+        run: make build
+
       - name: Format check
         run: make format-check
 
@@ -60,7 +63,9 @@ jobs:
     env:
       STS2_PROFILE: ${{ matrix.profile }}
       STS2_COMPILE_PROFILE: ${{ matrix.profile }}
-    runs-on: ubuntu-latest
+    # The pinned game assemblies were captured from macOS ARM64 and must be
+    # loaded by the smoke fixture on a matching architecture.
+    runs-on: ubuntu-24.04-arm
     steps:
       - name: Checkout
         uses: actions/checkout@v4
