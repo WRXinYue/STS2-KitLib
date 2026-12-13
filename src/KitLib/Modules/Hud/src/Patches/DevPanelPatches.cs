@@ -239,43 +239,19 @@ public static class UnderdocksAncientPatch {
         => AncientUnlockPatch.Postfix(__instance, ref __result);
 }
 
-/// <summary>
-/// <para xml:lang="en">Holds the return to the main menu for one slide, so the run rail is seen leaving. The game fades and swaps the scene inside that single call, which would otherwise swallow the slide.</para>
-/// <para xml:lang="zh-CN">把回主菜单的调用推迟一个划出动画的时长，以便看到局内左侧栏划出；游戏会在这一次调用内淡出并换场景，不推迟就看不到。</para>
-/// </summary>
-[HarmonyPatch(typeof(NGame), "ReturnToMainMenu")]
+// Animate in parallel. A prefix that skips this method also drops the Task awaited by the game.
+[HarmonyPatch(typeof(NGame), nameof(NGame.ReturnToMainMenu))]
 internal static class RunRailExitSlidePatch {
-    private static readonly MethodInfo Return = AccessTools.Method(typeof(NGame), "ReturnToMainMenu");
-    private static bool _pending;
-
     [HarmonyPrefix]
-    static bool Prefix(NGame __instance) {
-        if (_pending || Return == null)
-            return true;
-
-        bool rail = DevPanelUI.IsRailOnScreen;
-        bool band = CombatRingsHud.IsBandOnScreen;
-        if (!rail && !band)
-            return true;
-
-        var tree = ((Node)__instance).GetTree();
-        if (tree == null)
-            return true;
-
-        if (rail)
-            DevPanelUI.SlideOutForExit();
-        if (band)
-            CombatRingsHud.SlideOutForExit();
-        _pending = true;
-        tree.CreateTimer(KitLibScreenFrame.AnimationSeconds).Timeout += () => {
-            _pending = false;
-            try {
-                Return.Invoke(__instance, null);
-            }
-            catch (Exception ex) {
-                MainFile.Logger.Warn($"KitLib rail exit slide gate: {ex.Message}");
-            }
-        };
-        return false;
+    static void Prefix() {
+        try {
+            if (DevPanelUI.IsRailOnScreen)
+                DevPanelUI.SlideOutForExit();
+            if (CombatRingsHud.IsBandOnScreen)
+                CombatRingsHud.SlideOutForExit();
+        }
+        catch (Exception ex) {
+            MainFile.Logger.Warn($"KitLib rail exit slide: {ex.Message}");
+        }
     }
 }

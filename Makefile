@@ -101,7 +101,7 @@ help:
 	@echo "  deploy-smoke-mod copy smoke mod into game mods/KitLibSmokeMod/ (manual in-game check)"
 	@echo "  capture-sts2-ref  copy sts2.dll into eng/sts2-refs/<version>/"
 	@echo "  build-stable      compile against stable ref (0.111.1)"
-	@echo "  build-beta        compile against beta ref (0.114.0)"
+	@echo "  build-beta        compile against beta ref (0.115.0)"
 	@echo "  build-profiles    build-stable then build-beta"
 	@echo "  bundle            multi-API bundle → build/KitLib-release/ (release / Workshop / zip)"
 	@echo "  sync-bundle       bundle + deploy to game mods/KitLib/"

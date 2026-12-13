@@ -17,6 +17,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../src/KitLib/Core/User/Progress/ProgressFileSwap.cs" Link="ProgressFileSwap.cs" />
     <Compile Include="..\..\src\KitLib\Modules\Hud\src\DevPerf\DevPerfLine.cs" Link="DevPerf\DevPerfLine.cs" />
     <Compile Include="..\..\src\KitLib\Modules\Hud\src\DevPerf\DevPerfMetrics.cs" Link="DevPerf\DevPerfMetrics.cs" />
     <Compile Include="..\..\src\KitLib\Modules\Hud\src\DevPerf\IDevPerfLineProvider.cs" Link="DevPerf\IDevPerfLineProvider.cs" />

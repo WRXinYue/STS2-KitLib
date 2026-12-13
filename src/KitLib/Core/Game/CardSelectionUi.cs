@@ -47,8 +47,7 @@ internal static class CardSelectionUi {
         };
 
         var options = VisibleHolders(GameUi.FindAll<NCardHolder>(screen));
-        var confirm = GameUi.FindFirst<NConfirmButton>(screen) as NClickableControl
-                      ?? GameUi.FindFirst<NProceedButton>(screen);
+        var confirm = FindEnabledConfirm(screen);
 
         return new JsonObject {
             ["active"] = true,
@@ -75,6 +74,11 @@ internal static class CardSelectionUi {
         if (screen == null)
             return Fail("No card selection screen is open.");
 
+        if (confirm && indices.Count == 0 && string.IsNullOrEmpty(cardId) && FindEnabledConfirm(screen) is { } button) {
+            await GameUi.Click(button);
+            return new JsonObject { ["ok"] = true, ["pickedCount"] = 0, ["selectionActive"] = IsActive() };
+        }
+
         var holders = VisibleHolders(GameUi.FindAll<NCardHolder>(screen));
         if (holders.Count == 0)
             return Fail("Selection screen has no visible cards.");
@@ -89,8 +93,7 @@ internal static class CardSelectionUi {
         }
 
         if (confirm) {
-            var confirmBtn = GameUi.FindFirst<NConfirmButton>(screen) as NClickableControl
-                             ?? GameUi.FindFirst<NProceedButton>(screen);
+            var confirmBtn = FindEnabledConfirm(screen);
             if (confirmBtn is { IsEnabled: true })
                 await GameUi.Click(confirmBtn);
         }
@@ -157,6 +160,11 @@ internal static class CardSelectionUi {
             ["selectionActive"] = IsActive(),
         };
     }
+
+    // Transform screens have a second confirm in the preview. The first one may be hidden.
+    static NClickableControl? FindEnabledConfirm(Node screen) =>
+        GameUi.FindAll<NConfirmButton>(screen).FirstOrDefault(b => b.IsEnabled && b.IsVisibleInTree()) as NClickableControl
+        ?? GameUi.FindAll<NProceedButton>(screen).FirstOrDefault(b => b.IsEnabled && b.IsVisibleInTree());
 
     static List<int> ParseIndices(JsonObject args) {
         var indices = new List<int>();

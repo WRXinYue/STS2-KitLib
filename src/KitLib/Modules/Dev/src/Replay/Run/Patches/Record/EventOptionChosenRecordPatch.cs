@@ -1,51 +1,38 @@
 using HarmonyLib;
-using KitLib.Replay.Utils;
 using MegaCrit.Sts2.Core.Events;
 
 namespace KitLib.Replay.Patches;
 
 using KitLib.Replay;
 using KitLib.Replay.Commands;
-using KitLib.Replay.Patches.Record;
 
-/// <summary>
-/// Harmony prefix on EventOption.Chosen that logs to the dev console whenever
-/// an event option's action is executed, including its title and text key.
-/// </summary>
+/// <summary>Resolve the actual chosen option after the synchronizer has finished waiting for prior choices.</summary>
 [HarmonyPatch(typeof(EventOption), nameof(EventOption.Chosen))]
 public static class EventOptionChosenRecordPatch {
     [HarmonyPrefix]
     public static void Prefix(EventOption __instance) {
-        string title = __instance.Title.GetFormattedText();
-        string textKey = __instance.TextKey;
-
-        // Log the event's own Rng counter (used for card generation in events
-        // like Slippery Bridge) alongside the textKey.
-        string eventRngInfo = "";
         try {
-            var eventModel = typeof(EventOption)
-                .GetField("_eventModel", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
-                ?.GetValue(__instance);
-            if (eventModel == null) {
-                // Try constructor-stored field or property
-                var prop = typeof(EventOption).GetProperty("EventModel",
-                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
-                eventModel = prop?.GetValue(__instance);
+            var idx = -1;
+            if (!__instance.IsProceed) {
+                var options = ReplayState.LocalEvent(ReplayState.ActiveEventSynchronizer)?.CurrentOptions;
+                if (options == null)
+                    return;
+                for (int i = 0; i < options.Count; i++) {
+                    if (ReferenceEquals(options[i], __instance)) {
+                        idx = i;
+                        break;
+                    }
+                }
+                if (idx < 0)
+                    return;
             }
-            if (eventModel is MegaCrit.Sts2.Core.Models.EventModel em && em.Rng != null)
-                eventRngInfo = " eventRng=present";
+            string textKey = __instance.TextKey;
+            PlayerActionBuffer.RecordVerboseOnly($"[EventOption] Chosen — textKey='{textKey}' index={idx}");
+            var cmd = new ChooseEventOptionCommand(idx) { Comment = textKey };
+            PlayerActionBuffer.RecordMinimalOnly(cmd.ToLogString());
         }
-        catch { /* ignore */ }
-
-        string desc = "";
-        try { desc = __instance.Description?.GetFormattedText() ?? ""; }
-        catch { /* ignore */ }
-
-        int? idx = EventSelectionPatch.PendingIndex;
-        EventSelectionPatch.PendingIndex = null;
-
-        PlayerActionBuffer.RecordVerboseOnly($"[EventOption] Chosen — title='{title}' textKey='{textKey}' index={idx}");
-        var cmd = new ChooseEventOptionCommand(idx ?? -1) { Comment = textKey };
-        PlayerActionBuffer.RecordMinimalOnly(cmd.ToLogString());
+        catch (Exception ex) {
+            KitLog.Warn("Replay", $"Event recording skipped: {ex.Message}");
+        }
     }
 }

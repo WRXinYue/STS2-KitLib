@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Debug;
+using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 
@@ -21,7 +22,11 @@ using KitLib.Replay.Utils;
 public static class RunSaveLogger {
     [HarmonyPostfix]
     public static void Postfix(SerializableRun __result) {
-        if (ReplayEngine.IsActive)
+        // ToSave also runs while reconstructing combat. The replay has the
+        // original StartTime but an empty action buffer and must not replace it.
+        if (ReplayEngine.IsActive || ReplayEngine.IsReplayRun || CombatReplayPlayback.IsActive
+            || RunManager.Instance is not { ShouldSave: true } manager
+            || manager.NetService is NetReplayGameService)
             return;
 
         try {

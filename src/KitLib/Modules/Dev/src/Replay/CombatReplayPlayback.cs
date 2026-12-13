@@ -203,8 +203,14 @@ internal static class CombatReplayPlayback {
         return value;
     }
 
-    internal static bool TryPlay(string path, SceneTree tree, out string error) =>
-        IsRunReplayPath(path) ? TryPlayRun(path, tree, out error) : TryPlayCombat(path, tree, out error);
+    internal static bool TryPlay(string path, SceneTree tree, out string error) {
+        if (!KitLibState.CanProtectDevRun || !KitLibHarmony.HasPatch(typeof(Patches.Replay.ReplayInputGuardPatch))
+            || !KitLibHarmony.HasPatch(typeof(Patches.Record.SuppressReplayRunHistoryPatch))) {
+            error = I18N.T("devmenu.replay.err.protection", "Cannot play a replay without save protection.");
+            return false;
+        }
+        return IsRunReplayPath(path) ? TryPlayRun(path, tree, out error) : TryPlayCombat(path, tree, out error);
+    }
 
     static bool TryPlayCombat(string path, SceneTree tree, out string error) {
         if (!TryLoad(path, out var replay, out error))
@@ -505,11 +511,17 @@ internal static class CombatReplayPlayback {
             TryPlay(path, tree, out _);
     }
 
-    internal static void ExitToMainMenu() {
+    internal static void StopForMainMenu() {
+        if (!_active && !_runSession)
+            return;
         _seeking = false;
         ReplayDispatcher.SetSeeking(false);
         Stop();
-        KitLibState.OnRunEnded();
+        RunOverlay.HideForMainMenu();
+    }
+
+    internal static void ExitToMainMenu() {
+        StopForMainMenu();
         var game = NGame.Instance;
         if (game == null)
             return;

@@ -24,7 +24,6 @@ public static class ModuleEntry {
             KitLibModuleIds.User,
             typeof(ModChangeGuardInitProfilePatch),
             typeof(ModChangeGuardSaveProgressPatch),
-            typeof(ProgressLossDetectPatch),
             typeof(ProgressLossLoadProgressPatch));
         MainFile.Logger.Info("KitLib.User module initialized.");
     }

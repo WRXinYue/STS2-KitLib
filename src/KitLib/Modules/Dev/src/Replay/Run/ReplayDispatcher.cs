@@ -177,12 +177,12 @@ public static class ReplayDispatcher {
 
             // -- events --
             else if (type == typeof(ChooseEventOptionCommand)) {
-                var sync = ReplayState.ActiveEventSynchronizer;
-                if (sync != null && sync.Events.Count > 0) {
-                    if (sync.Events[0].IsFinished)
+                var localEvent = ReplayState.LocalEvent(ReplayState.ActiveEventSynchronizer);
+                if (localEvent != null) {
+                    if (localEvent.IsFinished)
                         commands.Add(new ChooseEventOptionCommand(-1));
                     else
-                        for (int i = 0; i < sync.Events[0].CurrentOptions.Count; i++)
+                        for (int i = 0; i < localEvent.CurrentOptions.Count; i++)
                             commands.Add(new ChooseEventOptionCommand(i));
                 }
             }
@@ -794,7 +794,6 @@ public static class ReplayDispatcher {
         DeckRemovalState.PendingRemoval = false;
         ShopPurchaseState.IsPurchasing = false;
         ShopPurchaseState.PendingLabel = null;
-        EventSelectionPatch.PendingIndex = null;
         SimpleGridContext.Pending = false;
         HandCardSelectRecordPatch.SuppressNext = false;
 

@@ -656,8 +656,9 @@ internal static class MainMenuCornerButtonHost {
 
     static Texture2D? TryLoadResTexture(string path) {
         try {
-            if (ResourceLoader.Exists(path))
-                return PreloadManager.Cache.GetAsset<Texture2D>(path);
+            if (!ResourceLoader.Exists(path))
+                return null;
+            return PreloadManager.Cache.GetAsset<Texture2D>(path);
         }
         catch {
             // Fall through to GD.Load / file load.

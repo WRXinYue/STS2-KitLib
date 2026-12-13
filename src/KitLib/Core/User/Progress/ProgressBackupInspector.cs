@@ -91,6 +91,10 @@ internal static class ProgressBackupInspector {
                 };
             }
 
+#if STS2_V115_OR_GREATER
+            if (result.SaveData.SchemaVersion < 27)
+                return new ProgressBackupDetails { Meta = meta, LoadFailed = true, LoadError = "Legacy statistics require game migration." };
+#endif
             return BuildFromProgress(result.SaveData, meta, details.HasPrefs, details.HasCurrentRun);
         }
         catch (Exception ex) {
@@ -147,8 +151,13 @@ internal static class ProgressBackupInspector {
             CurrentScore = progress.CurrentScore,
             FloorsClimbed = progress.FloorsClimbed,
             MaxMultiplayerAscension = progress.MaxMultiplayerAscension,
+#if STS2_V115_OR_GREATER
+            TotalWins = characters.Sum(c => c.Wins),
+            TotalLosses = characters.Sum(c => c.Losses),
+#else
             TotalWins = progress.Wins,
             TotalLosses = progress.Losses,
+#endif
             DiscoveredCards = progress.DiscoveredCards.Count,
             DiscoveredRelics = progress.DiscoveredRelics.Count,
             DiscoveredPotions = progress.DiscoveredPotions.Count,
@@ -220,11 +229,11 @@ internal static class ProgressBackupInspector {
             CharacterName = ResolveCharacterName(id),
             MaxAscension = stats?.MaxAscension ?? 0,
             PreferredAscension = stats?.PreferredAscension ?? 0,
-            Wins = stats?.TotalWins ?? 0,
-            Losses = stats?.TotalLosses ?? 0,
+            Wins = stats == null ? 0 : CharacterProgressActivity.Wins(stats),
+            Losses = stats == null ? 0 : CharacterProgressActivity.Losses(stats),
             Playtime = stats?.Playtime ?? 0,
-            BestWinStreak = stats?.BestWinStreak ?? 0,
-            CurrentWinStreak = stats?.CurrentWinStreak ?? 0,
+            BestWinStreak = stats == null ? 0 : CharacterProgressActivity.Best(stats),
+            CurrentWinStreak = stats == null ? 0 : CharacterProgressActivity.Current(stats),
         };
     }
 

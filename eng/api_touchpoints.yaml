@@ -3,7 +3,7 @@
 
 profiles:
   stable: "0.111.1"
-  beta: "0.114.0"
+  beta: "0.115.0"
 
 touchpoints:
   - id: ActChangeSynchronizer.OnPlayerReady
@@ -309,13 +309,6 @@ touchpoints:
       - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Replay/EventOptionReplayPatch.cs
       - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Replay/StartingBonusReplayPatch.cs
 
-  - id: EventSynchronizer.ChooseLocalOption
-    type: EventSynchronizer
-    member: ChooseLocalOption
-    kind: method
-    sources:
-      - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Record/EventSelectionPatch.cs
-
   - id: Glory.GetUnlockedAncients
     type: Glory
     member: GetUnlockedAncients
@@ -555,6 +548,7 @@ touchpoints:
     member: ReturnToMainMenu
     kind: method
     sources:
+      - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Replay/ReplayInputGuardPatch.cs
       - src/KitLib/Modules/Hud/src/Patches/DevPanelPatches.cs
 
   - id: NGame.StartNewSingleplayerRun
@@ -613,6 +607,7 @@ touchpoints:
     member: OnSubmenuStackChanged
     kind: method
     sources:
+      - src/KitLib/Core/Cheat/Patches/RunStartPatch.cs
       - src/KitLib/Core/Patches/MainMenuCornerButtonPatch.cs
 
   - id: NMainMenu.RefreshButtons
@@ -730,14 +725,6 @@ touchpoints:
     kind: field
     sources:
       - src/KitLib/Core/Cheat/Map/MapScreenReflection.cs
-
-  - id: NMerchantRoom.OpenInventory
-    type: NMerchantRoom
-    member: OpenInventory
-    kind: method
-    sources:
-      - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Record/ShopRecordPatch.cs
-      - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Replay/ShopReplayPatch.cs
 
   - id: NMultiplayerPlayerStateContainer._nodes
     type: NMultiplayerPlayerStateContainer
@@ -1059,6 +1046,14 @@ touchpoints:
     sources:
       - src/KitLib/Core/User/Patches/ProgressLossPromptPatch.cs
 
+  - id: ProgressSaveManager.SaveProgress
+    type: ProgressSaveManager
+    member: SaveProgress
+    kind: method
+    sources:
+      - src/KitLib/Core/Cheat/Patches/RunStartPatch.cs
+      - src/KitLib/Core/User/Patches/ModChangeGuardPatch.cs
+
   - id: ReadyToBeginEnemyTurnAction.ExecuteAction
     type: ReadyToBeginEnemyTurnAction
     member: ExecuteAction
@@ -1106,6 +1101,13 @@ touchpoints:
     sources:
       - src/KitLib/Core/Multiplayer/Play/PseudoCoopLobbyRoster.cs
 
+  - id: RunManager.CleanUp
+    type: RunManager
+    member: CleanUp
+    kind: method
+    sources:
+      - src/KitLib/Core/Cheat/Patches/RunStartPatch.cs
+
   - id: RunManager.CreateRoom
     type: RunManager
     member: CreateRoom
@@ -1134,6 +1136,14 @@ touchpoints:
     kind: method
     sources:
       - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Record/RunContinuePatch.cs
+
+  - id: RunManager.InitializeShared
+    type: RunManager
+    member: InitializeShared
+    kind: method
+    sources:
+      - src/KitLib/Core/Cheat/Patches/RunStartPatch.cs
+      - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Replay/ReplayInputGuardPatch.cs
 
   - id: RunManager.Launch
     type: RunManager
@@ -1164,13 +1174,6 @@ touchpoints:
     kind: method
     sources:
       - src/KitLib/Core/Cheat/Patches/RunStartPatch.cs
-
-  - id: RunManager.SetUpSavedSingleplayer
-    type: RunManager
-    member: SetUpSavedSingleplayer
-    kind: method
-    sources:
-      - src/KitLib/Core/Cheat/SaveSlotManager.cs
 
   - id: RunManager.ShouldSave
     type: RunManager
@@ -1216,26 +1219,18 @@ touchpoints:
       - src/KitLib/Modules/Dev/src/Replay/Run/Utils/EncounterRngTracker.cs
       - src/KitLib/Modules/Dev/src/Replay/Run/Utils/ForcedSeedPatch.cs
 
+  - id: SaveManager.IncrementNumReloads
+    type: SaveManager
+    member: IncrementNumReloads
+    kind: method
+    sources:
+      - src/KitLib/Core/Cheat/Patches/RunStartPatch.cs
+
   - id: SaveManager.InitProfileId
     type: SaveManager
     member: InitProfileId
     kind: method
     sources:
-      - src/KitLib/Core/User/Patches/ModChangeGuardPatch.cs
-
-  - id: SaveManager.InitProgressData
-    type: SaveManager
-    member: InitProgressData
-    kind: method
-    sources:
-      - src/KitLib/Core/User/Patches/ProgressLossPromptPatch.cs
-
-  - id: SaveManager.SaveProgressFile
-    type: SaveManager
-    member: SaveProgressFile
-    kind: method
-    sources:
-      - src/KitLib/Core/Cheat/Patches/RunStartPatch.cs
       - src/KitLib/Core/User/Patches/ModChangeGuardPatch.cs
 
   - id: StartRunLobby.IsAboutToBeginGame
@@ -1282,11 +1277,6 @@ touchpoints:
     dynamic: true
     sources:
       - src/KitLib/Core/Cheat/Patches/Map/MapRoomRewritePatch.cs
-
-  - id: dynamic:src/KitLib/Core/Cheat/Patches/RunStartPatch.cs
-    dynamic: true
-    sources:
-      - src/KitLib/Core/Cheat/Patches/RunStartPatch.cs
 
   - id: dynamic:src/KitLib/Core/Patches/MultiplayerCompatPatch.cs
     dynamic: true

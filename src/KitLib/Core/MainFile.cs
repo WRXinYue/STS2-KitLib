@@ -49,7 +49,8 @@ public class MainFile {
             KitLibHost.Bootstrap();
             KitLibMainMenuCornerButtonRegistry.RequestRefresh?.Invoke();
         });
-        KitLibStartupAudit.Measure("screenFrame", () => KitLibHudOps.EnsureScreenFrame?.Invoke());
+        if (KitLibHudOps.EnsureScreenFrame != null)
+            Godot.Callable.From(() => KitLibHudOps.EnsureScreenFrame?.Invoke()).CallDeferred();
         KitLibStartupAudit.Measure("i18n", I18N.Initialize);
         KitLibModNotificationBridge.Initialize();
         Logger.Info("KitLib Core initialized.");

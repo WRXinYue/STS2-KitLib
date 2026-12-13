@@ -57,9 +57,6 @@ def _changelog_section(path: Path, version: str) -> str:
 
 def _ensure_release_assets(version: str, rid: str, include_mcp: bool) -> list[Path]:
     assets = github_release_assets(_REPO_ROOT, version, rid, include_mcp=include_mcp)
-    missing = [path for path in assets if not path.is_file()]
-    if not missing:
-        return assets
 
     print("Building release assets (package_bundle --zip-all)...")
     try:
@@ -104,6 +101,14 @@ def main() -> int:
         version = str(manifest["version"])
         print(f"Version auto-detected from KitLib.json: {version}")
 
+    if version != json.loads((_REPO_ROOT / "KitLib.json").read_text())["version"]:
+        raise SystemExit("Release version differs from KitLib.json")
+    tag = _release_tag(version)
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=_REPO_ROOT, text=True).strip()
+    tagged = subprocess.check_output(["git", "rev-parse", f"refs/tags/{tag}^{{commit}}"], cwd=_REPO_ROOT, text=True).strip()
+    if head != tagged or subprocess.check_output(["git", "status", "--porcelain"], cwd=_REPO_ROOT):
+        raise SystemExit("Publish only from the clean tagged commit")
+
     if not shutil.which("gh"):
         print(
             "GitHub CLI (gh) not found. Install: winget install --id GitHub.cli",
@@ -136,16 +141,10 @@ def main() -> int:
         else:
             notes = parts[0]
 
-    tag = _release_tag(version)
     print(f"Creating GitHub Release {tag}...")
     for asset in assets:
         print(f"  Asset: {asset.name}")
 
-    subprocess.run(
-        ["gh", "release", "delete", tag, "--yes"],
-        cwd=_REPO_ROOT,
-        capture_output=True,
-    )
     with tempfile.NamedTemporaryFile(
         "w",
         suffix=".md",
@@ -160,6 +159,7 @@ def main() -> int:
             "release",
             "create",
             tag,
+            "--verify-tag",
             *[str(path) for path in assets],
             "--title",
             tag,

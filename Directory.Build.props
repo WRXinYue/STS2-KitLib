@@ -16,8 +16,12 @@
   <PropertyGroup>
     <DefineConstants Condition="'$(KitLibSts2PinnedVersion)' &gt;= '0.113.1'">$(DefineConstants);STS2_V113_OR_GREATER</DefineConstants>
     <DefineConstants Condition="'$(KitLibSts2PinnedVersion)' &gt;= '0.114.0'">$(DefineConstants);STS2_V114_OR_GREATER</DefineConstants>
+    <DefineConstants Condition="'$(KitLibSts2PinnedVersion)' &gt;= '0.115.0'">$(DefineConstants);STS2_V115_OR_GREATER</DefineConstants>
     <DefineConstants Condition="'$(Sts2NetHostVersioned)' == 'true'">$(DefineConstants);STS2_NET_HOST_VERSIONED</DefineConstants>
   </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'KitLib.Core' or '$(MSBuildProjectName)' == 'KitLib.Dev' or '$(MSBuildProjectName)' == 'KitLib.Hud' or '$(MSBuildProjectName)' == 'KitModPanel'">
+    <AssemblyMetadata Include="KitLib.GameTarget" Value="KitLib.Sts2/$(KitLibSts2PinnedVersion)" />
+  </ItemGroup>
   <PropertyGroup Condition="'$(Sts2Dir)' != ''">
     <Sts2DataDir>$(Sts2Dir)/data_sts2_windows_x86_64</Sts2DataDir>
     <Sts2DataDir Condition="'$(OS)' != 'Windows_NT' and Exists('$(Sts2Dir)/SlayTheSpire2.app/Contents/Resources/data_sts2_macos_arm64')">$(Sts2Dir)/SlayTheSpire2.app/Contents/Resources/data_sts2_macos_arm64</Sts2DataDir>

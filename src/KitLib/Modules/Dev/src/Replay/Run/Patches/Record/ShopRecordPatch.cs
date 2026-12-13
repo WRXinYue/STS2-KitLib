@@ -39,8 +39,18 @@ internal static class ShopPurchaseState {
 
 // ── Open shop ─────────────────────────────────────────────────────────────────
 
-[HarmonyPatch(typeof(NMerchantRoom), nameof(NMerchantRoom.OpenInventory))]
+[HarmonyPatch]
 public static class ShopOpenRecordPatch {
+    [HarmonyTargetMethods]
+    internal static IEnumerable<System.Reflection.MethodBase> Targets() {
+#if STS2_V115_OR_GREATER
+        yield return AccessTools.DeclaredMethod(typeof(NStandardMerchantRoom), nameof(NMerchantRoom.OpenInventory));
+        yield return AccessTools.DeclaredMethod(typeof(NBlitzMerchantRoom), nameof(NMerchantRoom.OpenInventory));
+#else
+        yield return AccessTools.DeclaredMethod(typeof(NMerchantRoom), nameof(NMerchantRoom.OpenInventory));
+#endif
+    }
+
     [HarmonyPrefix]
     public static void Prefix(NMerchantRoom __instance) {
         // Only record when the inventory is actually about to open.

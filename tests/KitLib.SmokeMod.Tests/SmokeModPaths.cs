@@ -27,21 +27,8 @@ internal static class SmokeModPaths {
         }
     }
 
-    public static string AbstractionsDll {
-        get {
-            var compile = Path.Combine(
-                RepoRoot, "src", "KitLib", "Abstractions", "bin", "Debug", "net9.0", "KitLib.Abstractions.dll");
-            if (File.Exists(compile))
-                return compile;
-
-            compile = Path.Combine(
-                RepoRoot, "src", "KitLib", "Abstractions", "bin", "Release", "net9.0", "KitLib.Abstractions.dll");
-            if (File.Exists(compile))
-                return compile;
-
-            return Path.Combine(RepoRoot, "src", "KitLib", "Abstractions", "bin", "Debug", "net9.0", "KitLib.Abstractions.dll");
-        }
-    }
+    public static string AbstractionsDll =>
+        Path.Combine(Path.GetDirectoryName(KitLibDll)!, "KitLib.Abstractions.dll");
 
     public static string Sts2DataDir {
         get {

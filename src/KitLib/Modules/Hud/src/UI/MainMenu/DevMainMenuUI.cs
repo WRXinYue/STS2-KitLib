@@ -34,13 +34,13 @@ internal static class DevMainMenuUI {
         if (mainMenu.SubmenuStack.Peek() is not NCharacterSelectScreen charSelect)
             return;
 
-        KitLibState.InDevRun = true;
         var embark = charSelect.GetNodeOrNull<NConfirmButton>("ConfirmButton");
         if (embark == null || !GodotObject.IsInstanceValid(embark)) {
             MainFile.Logger.Warn("Dev New Test: character-select Confirm button not found.");
             return;
         }
 
+        KitLibState.InDevRun = true;
         embark.ForceClick();
     }
 
@@ -52,13 +52,13 @@ internal static class DevMainMenuUI {
         if (mainMenu.SubmenuStack.Peek() is not NCustomRunScreen custom)
             return;
 
-        KitLibState.InDevRun = true;
         var embark = custom.GetNodeOrNull<NConfirmButton>("ConfirmButton");
         if (embark == null || !GodotObject.IsInstanceValid(embark)) {
             MainFile.Logger.Warn("Dev Test Mode: custom-run Confirm button not found.");
             return;
         }
 
+        KitLibState.InDevRun = true;
         embark.ForceClick();
     }
 

@@ -48,6 +48,7 @@ DEFAULT_WORKSHOP_PRODUCT = "KitLib"
 if str(_SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPT_DIR))
 
+from package_bundle import _assert_staging  # noqa: E402
 from lib.mod_products import PRODUCTS  # noqa: E402
 from lib.dotenv import load_release_config, upsert_env_key  # noqa: E402
 from lib.mod_uploader_paths import (  # noqa: E402
@@ -236,19 +237,22 @@ def _workshop_id(product: str = DEFAULT_WORKSHOP_PRODUCT) -> str:
 
 
 def _sync_mod_id_file(workspace: Path, *, product: str = DEFAULT_WORKSHOP_PRODUCT) -> None:
-    key = _workshop_id_env_key(product)
-    try:
-        workshop_id = _workshop_id(product)
-    except RuntimeError:
-        print(
-            f"WARN: {key} is not set; ModUploader may create a new Workshop item for {product}.",
-            file=sys.stderr,
-        )
-        mod_id_file = workspace / "mod_id.txt"
-        if mod_id_file.is_file():
-            mod_id_file.unlink()
-        return
+    workshop_id = _checked_workshop_id(workspace, product, allow_missing=True)
     (workspace / "mod_id.txt").write_text(workshop_id + "\n", encoding="utf-8")
+
+
+def _checked_workshop_id(workspace: Path, product: str, *, allow_missing: bool = False) -> str:
+    key = _workshop_id_env_key(product)
+    configured = _workshop_id(product)
+    expected = next((line.split("=", 1)[1].strip() for line in (_REPO / "release.env").read_text().splitlines()
+                     if line.startswith(key + "=")), "")
+    if not expected.isdigit() or configured != expected:
+        raise RuntimeError(f"Workshop ID must match release.env for {product}")
+    staged = workspace / "mod_id.txt"
+    if not (allow_missing and not staged.exists()):
+        if not staged.is_file() or staged.read_text().strip() != expected:
+            raise RuntimeError(f"Missing or mismatched Workshop ID for {product}")
+    return expected
 
 
 def _clear_branch_targeting(workspace: Path) -> None:
@@ -273,7 +277,9 @@ def sync_workspace(
     product = _normalize_product(product)
     workspace = WORKSHOP_DIR
     content = workspace / "content"
+    _checked_workshop_id(workspace, product, allow_missing=True)
     bundle = _stage_bundle(skip_build=skip_build, product=product)
+    _assert_staging(bundle)
 
     if content.exists():
         shutil.rmtree(content)
@@ -384,6 +390,8 @@ def _read_synced_product(workspace: Path) -> str:
 def upload_workspace(dry_run: bool, *, branch_targeting: bool = False) -> int:
     workspace = WORKSHOP_DIR
     product = _read_synced_product(workspace)
+    _checked_workshop_id(workspace, product)
+    _assert_staging(workspace / "content")
     for name in ("workshop.json", "image.png"):
         if not (workspace / name).is_file():
             print(
@@ -391,7 +399,7 @@ def upload_workspace(dry_run: bool, *, branch_targeting: bool = False) -> int:
                 file=sys.stderr,
             )
             return 1
-    if not branch_targeting:
+    if not dry_run and not branch_targeting:
         _clear_branch_targeting(workspace)
     content = workspace / "content"
     if not content.is_dir() or not any(content.iterdir()):

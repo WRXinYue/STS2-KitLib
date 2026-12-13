@@ -94,8 +94,28 @@ public enum RailOpenMode {
 }
 
 public static class KitLibState {
+    static bool _inDevRun;
+
+    // Playback can release its input lock before the game finishes writing
+    // the previous run. Keep this protection until RunManager.CleanUp returns.
+    internal static bool InReplayRun { get; set; }
+
+    internal static bool CanProtectDevRun =>
+        KitLibHarmony.HasPatch(typeof(Patches.DevRunDisableSavePatch))
+        && KitLibHarmony.HasPatch(typeof(Patches.SaveProgressPatch))
+        && KitLibHarmony.HasPatch(typeof(Patches.DevCombatReplaySkipPatch))
+        && KitLibHarmony.HasPatch(typeof(Patches.DevRunCleanupPatch))
+        && KitLibHarmony.HasPatch(typeof(Patches.CancelDevRunPatch));
+
     /// <summary>True when this is a dev test run started from the Developer Mode menu (no save).</summary>
-    public static bool InDevRun { get; set; }
+    public static bool InDevRun {
+        get => _inDevRun;
+        set {
+            if (value && !CanProtectDevRun)
+                throw new InvalidOperationException("KitLib cannot start a dev run without save protection.");
+            _inDevRun = value;
+        }
+    }
 
     /// <summary>Dev overlay level for normal runs. Cycled by the user; persisted in settings.json.</summary>
     public static NormalRunMode NormalRunMode { get; set; } = NormalRunMode.DevPanel;
