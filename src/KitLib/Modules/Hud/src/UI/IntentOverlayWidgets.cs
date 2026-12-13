@@ -299,7 +299,7 @@ internal sealed partial class IntentOverlayBadge : Control {
     private int? _animationFrame;
     private float _timeAccumulator;
 
-    public IntentOverlayBadge(float badgeSize, bool animate) {
+    public IntentOverlayBadge(float badgeSize, bool animate, bool largeValue = false) {
         _badgeSize = badgeSize;
         _animate = animate;
 
@@ -321,7 +321,12 @@ internal sealed partial class IntentOverlayBadge : Control {
             MouseFilter = MouseFilterEnum.Ignore,
         };
         _valueLabel.AddThemeFontSizeOverride("font_size", badgeSize <= IntentOverlayLayout.CompactBadgeSize ? 8 : 9);
-        _valueLabel.AddThemeColorOverride("font_color", KitLibTheme.TextPrimary);
+        if (largeValue) {
+            _valueLabel.Position = new Vector2(-2, badgeSize - 6);
+            _valueLabel.Size = new Vector2(badgeSize + 4, 21);
+            _valueLabel.AddThemeFontSizeOverride("font_size", 15);
+        }
+        _valueLabel.AddThemeColorOverride("font_color", largeValue ? new Color("ffa1ae") : KitLibTheme.TextPrimary);
         AddChild(_valueLabel);
     }
 

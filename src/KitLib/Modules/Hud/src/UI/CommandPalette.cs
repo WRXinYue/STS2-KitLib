@@ -16,8 +16,7 @@ internal sealed partial class CommandPalette : CanvasLayer {
     readonly LineEdit _query = new() { ClearButtonEnabled = true, MaxLength = 240 };
     readonly Label _footer = new() { ClipText = true };
     readonly List<Item> _items = new();
-    readonly List<Button> _rows = new();
-    readonly PanelContainer _box = new();
+    CardCommand? _picker;
     Control? _previous;
     (string Id, string Title)[]? _cards;
     int _selected;
@@ -55,90 +54,35 @@ internal sealed partial class CommandPalette : CanvasLayer {
     void Build() {
         _current = this;
         DevPerfOverlayUI.SyncExisting();
-        Layer = 110;
+        Layer = 1020;
         ProcessMode = ProcessModeEnum.Always;
         _previous = GetViewport().GuiGetFocusOwner();
-        var outside = new Control { MouseFilter = Control.MouseFilterEnum.Stop };
-        AddChild(outside);
-        outside.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        outside.GuiInput += e => {
-            if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true }) Close();
-        };
-        outside.AddChild(_box);
-        _box.MouseFilter = Control.MouseFilterEnum.Stop;
-        var surface = new StyleBoxFlat { BgColor = new Color("181a1dfb"), BorderColor = new Color("505457"), ShadowSize = 18 };
-        surface.SetCornerRadiusAll(20);
-        surface.SetBorderWidthAll(1);
-        surface.SetContentMarginAll(14);
-        _box.AddThemeStyleboxOverride("panel", surface);
-        var list = new VBoxContainer();
-        _box.AddChild(list);
-        _query.PlaceholderText = L("Search KitLib or enter a command…", "搜索工具或输入 / 命令…");
-        _query.AddThemeFontSizeOverride("font_size", 23);
-        _query.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
-        _query.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
-        _query.CustomMinimumSize = new Vector2(0, 54);
-        list.AddChild(_query);
-        list.AddChild(new HSeparator());
-        var active = new StyleBoxFlat { BgColor = new Color("35393d") };
-        active.SetCornerRadiusAll(10);
-        for (int i = 0; i < 8; i++) {
-            var index = i;
-            var row = new Button {
-                Flat = true,
-                Alignment = HorizontalAlignment.Left,
-                ClipText = true,
-                FocusMode = Control.FocusModeEnum.None,
-                CustomMinimumSize = new Vector2(0, 43)
-            };
-            row.AddThemeFontSizeOverride("font_size", 17);
-            row.AddThemeStyleboxOverride("hover", active);
-            row.Pressed += () => Execute(_first + index);
-            _rows.Add(row);
-            list.AddChild(row);
-        }
-        list.AddChild(new HSeparator());
-        _footer.AddThemeColorOverride("font_color", new Color("aabac2"));
-        _footer.AddThemeFontSizeOverride("font_size", 15);
-        _footer.CustomMinimumSize = new Vector2(0, 33);
-        list.AddChild(_footer);
+        BuildChrome();
         _query.TextChanged += _ => Refresh();
         _query.GuiInput += OnKey;
         _query.KeepEditingOnTextSubmit = true;
         _query.TextSubmitted += _ => {
             if (!_query.HasImeText()) Execute(_selected);
         };
+        EnemyIntent.MonsterIntentOverlayTracker.Changed += IntentChanged;
         GetTree().ProcessFrame += CheckScene;
-        _box.GuiInput += e => {
-            if (e is InputEventMouseButton { Pressed: true } mouse) {
-                if (mouse.ButtonIndex == MouseButton.WheelDown) Move(1);
-                if (mouse.ButtonIndex == MouseButton.WheelUp) Move(-1);
-            }
-        };
         GetViewport().SizeChanged += Layout;
-        Layout();
         Refresh();
         _query.GrabFocus();
-        _box.Modulate = new Color(1, 1, 1, 0);
-        var tween = CreateTween().SetParallel();
-        tween.TweenProperty(_box, "modulate:a", 1f, 0.12);
-        tween.TweenProperty(_box, "position:y", _box.Position.Y, 0.15).From(_box.Position.Y - 10).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
-    }
-
-    void Layout() {
-        var size = GetViewport().GetVisibleRect().Size;
-        var scale = Math.Min(1.25f, Math.Min((size.X - 24) / 740f, size.Y / 670f));
-        _box.Scale = Vector2.One * scale;
-        _box.Size = new Vector2(740, 0);
-        _box.Position = new Vector2((size.X - 740 * scale) / 2, size.Y * 0.11f);
+        Reveal(true);
     }
 
     void CheckScene() {
         if (!_closing && (NGame.Instance?.Transition?.InTransition == true || !KitLibState.IsActive))
             Close(false);
+        if (_intentDirty && !_closing && _page == "intent") {
+            _intentDirty = false;
+            RenderPage();
+        }
     }
 
     void Disconnect() {
+        EnemyIntent.MonsterIntentOverlayTracker.Changed -= IntentChanged;
         GetTree().ProcessFrame -= CheckScene;
         GetViewport().SizeChanged -= Layout;
         if (_current == this) {
@@ -150,25 +94,57 @@ internal sealed partial class CommandPalette : CanvasLayer {
     void Close(bool restore = true) {
         if (_closing) return;
         _closing = true;
+        DismissActions();
+        if (!restore) {
+            Hide();
+            QueueFree();
+            return;
+        }
+        _query.Editable = false;
+        Reveal(false);
+    }
+
+    void FinishClose() {
         _query.ReleaseFocus();
         Hide();
         QueueFree();
-        if (restore && IsInstanceValid(_previous) && _previous!.IsInsideTree() && _previous.IsVisibleInTree())
+        if (IsInstanceValid(_previous) && _previous!.IsInsideTree() && _previous.IsVisibleInTree())
             _previous.GrabFocus();
     }
 
     void OnKey(InputEvent input) {
         if (_closing || input is not InputEventKey { Pressed: true } k || _query.HasImeText()) return;
+        if (_flyout != null && k.Keycode is Key.Up or Key.Down or Key.Enter or Key.KpEnter or Key.Tab or Key.Escape) {
+            if (k.Keycode is Key.Up or Key.Down) SelectAction(_actionIndex + (k.Keycode == Key.Up ? -1 : 1));
+            else if (k.Keycode is Key.Tab or Key.Escape) DismissActions();
+            else if (!k.Echo) _actions[_actionIndex].Run();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         switch (k.Keycode) {
             case Key.Enter or Key.KpEnter when k.Echo:
                 break;
             case Key.Escape:
-                if (_confirm) Refresh(); else Close();
+                Back();
                 break;
+            case Key.Backspace when Wide && _query.Text.Length == 0: Back(); break;
+            case Key.S when k.AltPressed && !k.Echo: Favorite(SelectedCommand); break;
+            case Key.Right when !Wide && !_confirm && !_busy && _picker == null && _items.Count > 0 &&
+                _query.CaretColumn == _query.Text.Length && !_query.HasSelection():
+                Fill(_items[_selected].Command + " "); break;
+            case Key.F1: Manual(); break;
+            case Key.Left or Key.Right when Wide && _query.Text.Length == 0:
+                StepPage(k.Keycode == Key.Left ? -1 : 1); break;
             case Key.Up: Move(-1); break;
             case Key.Down: Move(1); break;
             case Key.Tab:
-                if (!_busy && !_confirm && _items.Count > 0) Fill(_items[_selected].Command + " ");
+                if (_busy || _confirm) break;
+                int step = k.ShiftPressed ? -1 : 1;
+                if (k.CtrlPressed) ToggleActions();
+                else if (Wide) CycleTab(step);
+                else if (_picker is { } cmd)
+                    Pick(cmd.SwitchPile(CardCommand.Piles[(Array.IndexOf(CardCommand.Piles, cmd.Target) + step + 5) % 5]));
+                else ToggleActions();
                 break;
             case Key.F3 when !k.AltPressed && !k.CtrlPressed && !k.MetaPressed:
             case Key.P when k.CtrlPressed && k.ShiftPressed && !k.AltPressed && !k.MetaPressed:
@@ -183,32 +159,17 @@ internal sealed partial class CommandPalette : CanvasLayer {
     }
 
     void Move(int step) {
+        if (Wide) { StepPage(step * (_page == "cards" ? 3 : 12)); return; }
         if (_items.Count == 0) return;
-        _selected = (_selected + step + _items.Count) % _items.Count;
-        DrawRows();
-    }
-
-    void DrawRows() {
-        _first = Math.Clamp(_first, Math.Max(0, _selected - _rows.Count + 1), _selected);
-        if (_items.Count > _rows.Count) Message($"{_first + 1}–{Math.Min(_first + _rows.Count, _items.Count)} / {_items.Count}    ↑ ↓    Tab    Enter    Esc    /help");
-        for (int i = 0; i < _rows.Count; i++) {
-            var row = _rows[i];
-            var index = i + _first;
-            row.Visible = index < _items.Count;
-            if (!row.Visible) continue;
-            var item = _items[index];
-            row.Text = "   " + item.Command + "     " + item.Summary;
-            row.TooltipText = item.Command + "\n" + item.Summary;
-            row.Flat = index != _selected;
-            row.AddThemeStyleboxOverride("normal", row.GetThemeStylebox("hover"));
-            row.AddThemeColorOverride("font_color", index == _selected ? new Color("97ffe3") : Colors.White);
-        }
-        _box.ResetSize();
-        _box.Size = new Vector2(740, _box.Size.Y);
+        Select((_selected + step + _items.Count) % _items.Count);
     }
 
     void Execute(int index) {
-        if (_busy || _closing || index < 0 || index >= _items.Count) return;
+        if (_busy || _closing) return;
+        if (_flyout != null) { DismissActions(); return; }
+        if (Wide) { ActivatePage(); return; }
+        if (index < 0 || index >= _items.Count) return;
+        Remember(SelectedCommand);
         try { _items[index].Run(); }
         catch (Exception ex) { Message(ex.Message); }
     }
@@ -226,13 +187,16 @@ internal sealed partial class CommandPalette : CanvasLayer {
     }
 
     void Refresh() {
+        DismissActions();
+        if (Wide) { _cursor = 0; _showFilter = false; }
         _items.Clear();
         _first = _selected = 0;
         _confirm = false;
+        _picker = null;
         var input = _query.Text.TrimStart();
-        Message(L("KitLib    ↑ ↓ Select    Tab Complete    Enter Open    Esc Close    /help",
-            "KitLib    ↑ ↓ 选择    Tab 补全    Enter 打开    Esc 关闭    /help 帮助"));
+        Message("");
         try {
+            if (Wide) { RenderPage(); return; }
             if (input.StartsWith("/add card ", StringComparison.OrdinalIgnoreCase)) AddRows(input);
             else Search(input.Trim());
             if (_items.Count == 0) Message(L("No matches. Try /help", "没有匹配项，输入 /help 查看手册"));
@@ -241,6 +205,12 @@ internal sealed partial class CommandPalette : CanvasLayer {
         DrawRows();
     }
 
+    bool CanEditRun() {
+        if (KitLibState.CheatsInRun && !KitLibState.InReplayRun && !ReplayInputGuard.BlocksCheats &&
+            Sts2RuntimeProfile.AllowHighRiskModules) return true;
+        Toast(L("Read-only. Enable cheats for normal runs or start a test run.", "当前只读。请启用普通局作弊工具或进入测试局。"));
+        return false;
+    }
 
     void Minimal(bool enabled) {
         SettingsStore.SetMinimalHud(enabled);
@@ -250,16 +220,21 @@ internal sealed partial class CommandPalette : CanvasLayer {
     void Search(string input) {
         var query = input.TrimStart('/').ToLowerInvariant();
         if (query is "fps" or "f3") query = "debug";
+        if (query is "favorites" or "history") { Collection(query == "favorites"); return; }
         if (query is "help" or "?") {
+            _items.Add(new("/cards", L("Library and five live piles", "浏览图鉴和五个牌堆 · Tab 切换来源"), () => Navigate("cards")));
+            _items.Add(new("/intent", L("Inspect enemy turns", "查看意图 · 方向键选择敌人和回合"), () => Navigate("intent")));
             _items.Add(new("/add card BASH --hand", L("Preview one temporary card", "预览一张临时手牌"), () => Fill("/add card BASH --hand")));
-            _items.Add(new("/add card BASH --", L("Choose a pile and options", "查看中英文参数与目标牌堆"), () => Fill("/add card BASH --")));
+            _items.Add(new("/add card BASH --draw", L("Tab cycles piles", "Tab 切牌堆 · 支持 --count 和 --upgrade"), () => Fill("/add card BASH --draw")));
+            _items.Add(new("/add card BASH --deck", L("Permanent • confirm before adding", "永久写入牌组 · 添加前需确认"), () => Fill("/add card BASH --deck")));
             _items.Add(new("/debug detail", L("Input and replay diagnostics", "查看输入和回放状态"), () => Fill("/debug detail")));
-            _items.Add(new("/commands", L("All commands", "全部命令"), () => Fill("/")));
+            _items.Add(new("/commands", L("All commands", "全部命令"), () => Fill("/commands")));
             var toggle = SettingsStore.Current.HotkeyTogglePerfHud.FormatLabel();
-            Message(L($"Ctrl/⌘ K or /    {toggle} diagnostics    /debug detail    Tab complete",
-                $"Ctrl/⌘ K 或 / 唤出    {toggle} 诊断    /debug detail 详情    Tab 补全"));
+            Message(L($"/   Ctrl/⌘ K    {toggle}    → complete   Tab actions",
+                $"/  或  Ctrl/⌘ K    {toggle} 诊断    → 补全   Tab 操作"));
             return;
         }
+        var home = input.Length == 0;
         if (query == "commands") query = "";
         if (query is "加牌" or "添加卡牌") query = "add card";
         void Add(string id, string en, string zh, Action action, string aliases = "") {
@@ -281,10 +256,16 @@ internal sealed partial class CommandPalette : CanvasLayer {
                     Message(L("Requires an active, supported non-replay run.", "需要进入受支持的普通局或测试局。"));
                     return;
                 }
-                Open(open);
+                if (id is "logs" or "logs export" || CanEditRun()) Open(open);
             }, aliases);
         }
-        if (NGame.Instance?.MainMenu != null && !KitLibState.InReplayRun)
+        Add("add card", "Add a card", "添加卡牌", () => Fill("/add card "), "加牌 添加卡片 加卡");
+        Add("cards", "Browse cards", "浏览卡牌", () => Navigate("cards"), "改牌 牌堆 手牌 卡片 卡牌");
+        Add("intent", "Enemy intent chain", "敌人意图链", () => Navigate("intent"), "意图 敌人 行动");
+        if (NGame.Instance?.MainMenu is { } main && IsInstanceValid(main) && main.IsVisibleInTree())
+            Add("logs", "Log viewer", "日志浏览器", () => Open(() => DevMainMenuUI.ShowLogs(main)), "报错 错误 日志");
+        else Tool("logs", "Log viewer", "日志浏览器", DevPanel.OpenLogs, "报错 错误 日志");
+        if (!KitLibState.InReplayRun)
             Add("replay", "Open .mcr or .replay", "打开录像文件", () => {
                 if (NGame.Instance?.MainMenu is { } menu && IsInstanceValid(menu) && menu.IsVisibleInTree())
                     Open(() => DevMainMenuUI.PlayReplay(menu));
@@ -300,14 +281,19 @@ internal sealed partial class CommandPalette : CanvasLayer {
             Playback("replay speed", "Cycle speed", "切换倍速", CombatReplayPlayback.CycleSpeed);
             Playback("replay step", "Next step", "下一步", CombatReplayPlayback.StepNext);
         }
-        Tool("cards", "Browse and edit cards", "查看、编辑、升级和移除卡牌", DevPanel.OpenCards, "改牌 牌堆 手牌 卡片 卡牌");
-        Add("add card", "Add a card by ID or name", "按 ID 或名称加牌", () => Fill("/add card "), "加牌 添加卡片 加卡");
-        Tool("intent", "Inspect and edit enemy moves", "查看和编辑敌人意图", DevPanel.OpenEnemyIntent, "意图 敌人 行动");
-        var binding = SettingsStore.Current.HotkeyTogglePerfHud.FormatLabel();
-        Add("debug", $"Toggle diagnostics    {binding}", $"切换诊断信息    {binding}", () => Open(() =>
+        Add("debug", "Toggle diagnostics", "切换诊断信息", () => Open(() =>
             DevPerfOverlayUI.SetPage(!SettingsStore.Current.PerfHudEnabled)), "帧率 卡顿 性能 fps f3 内存");
-        Tool("logs", "Open logs", "查看日志与错误", DevPanel.OpenLogs, "报错 错误 日志");
-        Add("help", "Command manual", "命令手册", () => Fill("/help"), "帮助 手册");
+        Add("commands", "All commands", "全部命令", () => Fill("/commands"), "命令");
+        if (home) return;
+        Add("intent pin", "Toggle floating intents", "切换悬浮意图", TogglePin);
+        Add("intent next", "Select next enemy", "选择下一名敌人", () => {
+            Navigate("intent");
+            if (_page == "intent" && _total > 12) StepPage(12);
+        });
+        Add("help", "Command manual", "命令手册", () => Navigate("", "/help"), "帮助 手册");
+        Add("favorites", "Favorites • Alt S", "收藏 · Alt S", () => Fill("/favorites"));
+        Add("history", "Recent commands", "最近使用", () => Fill("/history"));
+        Add("motion", "Toggle motion", "切换减弱动效", ToggleMotion);
         Add("ui", "Toggle frame and rail", "显隐边框和侧栏", () => Open(() => KitLibScreenFrame.ToggleWrapShown(true)), "隐藏 侧栏 边框");
         Add("ui minimal", "Keep the frame and rail hidden", "默认收起边框、通知岛、侧栏和战斗环", () => Minimal(true), "极简 纯净");
         Add("ui restore", "Restore the frame and rail", "恢复默认界面", () => Minimal(false));
@@ -343,7 +329,9 @@ internal sealed partial class CommandPalette : CanvasLayer {
             if (!matches.Any(o => o.Flag.Equals(token, StringComparison.OrdinalIgnoreCase) || o.Alias == token)) {
                 foreach (var option in matches) {
                     var flag = option.Flag == "--count" ? "--count 2" : option.Flag;
-                    var text = input[..(last + 1)] + flag;
+                    var prior = CardCommand.Parse(input[..last]);
+                    if (prior != null && prior.WithFlag(option.Flag) == null) continue;
+                    var text = prior?.WithFlag(option.Flag)?.Format() ?? input[..(last + 1)] + flag;
                     _items.Add(new(text, option.Alias, () => Fill(text + " ")));
                 }
                 return;
@@ -356,18 +344,27 @@ internal sealed partial class CommandPalette : CanvasLayer {
             return;
         }
         _cards ??= CardCommandHandler.Catalog().ToArray();
-        foreach (var hit in CardCommand.Match(_cards, name).Take(24)) {
+        var matchesByName = CardCommand.Match(_cards, name).Take(24).ToList();
+        bool unique = matchesByName.Count(hit => hit.Title.Equals(name, StringComparison.OrdinalIgnoreCase)) == 1;
+        foreach (var hit in matchesByName) {
             var text = "/add card " + hit.Id + options;
             if (parsed == null || !(hit.Id.Equals(name, StringComparison.OrdinalIgnoreCase)
-                || ("CARD." + hit.Id).Equals(name, StringComparison.OrdinalIgnoreCase) || hit.Title == name)) {
+                || ("CARD." + hit.Id).Equals(name, StringComparison.OrdinalIgnoreCase) || unique && hit.Title.Equals(name, StringComparison.OrdinalIgnoreCase))) {
                 _items.Add(new(text, hit.Title, () => Fill(text)));
                 continue;
             }
+            _items.Clear();
+            _picker = parsed with { Query = hit.Id };
             var request = CardCommandHandler.Request(parsed, hit.Id);
             var combat = player.PlayerCombatState;
             string summary = $"{hit.Title} × {parsed.Count}   → {parsed.Target}   " +
                 (parsed.Permanent ? L("Permanent", "永久") : L("Temporary", "临时")) + (parsed.Upgrade ? "   +1" : "");
-            _items.Add(new(text, summary, () => {
+            _items.Add(new("/add card " + hit.Id, summary, () => {
+                if (!CanEditRun()) return;
+                if (parsed.Target != "deck" && combat == null) {
+                    Toast(L("Outside combat, choose --deck.", "战斗外请明确选择 --deck 牌组。"));
+                    return;
+                }
                 _confirm = true;
                 _items.Clear();
                 _first = _selected = 0;
@@ -378,18 +375,20 @@ internal sealed partial class CommandPalette : CanvasLayer {
                         Message(L("Run changed. Preview again.", "对局状态已变化，请重新预览。"));
                         return;
                     }
-                    _ = Apply(request, parsed.Count);
+                    if (CanEditRun()) _ = Apply(request, parsed.Count);
                 }));
                 _items.Add(new("Esc", L("Cancel", "取消"), Refresh));
-                Message(text);
+                Message(_picker?.Format() ?? text);
                 DrawRows();
             }));
+            break;
         }
     }
 
     async Task Apply(KitLibAddCardRequest request, int count) {
+        // Toggling LineEdit.Editable during TextSubmitted ends its edit session
+        // even with KeepEditingOnTextSubmit. Guard actions, keep text input alive.
         _busy = true;
-        _query.Editable = false;
         _confirm = false;
         string status;
         try {
@@ -399,8 +398,8 @@ internal sealed partial class CommandPalette : CanvasLayer {
         catch (Exception ex) { status = ex.Message; }
         if (!IsInstanceValid(this) || !IsInsideTree() || _closing) return;
         _busy = false;
-        _query.Editable = true;
+        _query.GrabFocus();
         Refresh();
-        Message(status);
+        Toast(status);
     }
 }
