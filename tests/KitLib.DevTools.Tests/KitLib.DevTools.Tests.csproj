@@ -17,6 +17,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../../src/KitLib/Modules/Dev/src/Commands/CardCommand.cs" Link="CardCommand.cs" />
     <Compile Include="../../src/KitLib/Modules/Dev/src/Replay/ReplayPreflight.cs" Link="ReplayPreflight.cs" />
     <Compile Include="../../src/KitLib/Modules/Dev/src/Replay/Run/ModVersion.cs" Link="ModVersion.cs" />
     <Compile Include="../../src/KitLib/Modules/Dev/src/Replay/Run/ReplayFormat.cs" Link="ReplayFormat.cs" />

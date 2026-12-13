@@ -43,6 +43,8 @@ internal static class DevEnemyMcpHelper {
                 ["maxHp"] = enemy.MaxHp,
                 ["block"] = enemy.Block,
                 ["isDead"] = enemy.IsDead,
+                ["move"] = enemy.Monster?.NextMove?.Id,
+                ["intent"] = enemy.Monster?.NextMove?.Intents.FirstOrDefault()?.IntentType.ToString(),
                 ["powerCount"] = enemy.Powers.Count,
             };
             try {

@@ -104,7 +104,10 @@ public sealed partial class KitLibSettings {
     /// <summary>Whether the mod panel sidebar scope blurb is expanded.</summary>
     public bool ModPanelScopeStripExpanded { get; set; } = true;
 
-    /// <summary>Show fixed top-right Dev performance overlay (toggle via hotkey).</summary>
+    /// <summary>Start scenes with the decorative frame and rails retracted.</summary>
+    public bool MinimalHud { get; set; }
+
+    /// <summary>Show the two-column diagnostic overlay.</summary>
     public bool PerfHudEnabled { get; set; }
 
     /// <summary>Append structured perf events to mod_data/KitLib/perf-trace.log.</summary>

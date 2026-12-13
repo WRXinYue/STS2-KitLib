@@ -288,7 +288,7 @@
   "ai.hud.enabled": "游戏内 AI HUD",
   "ai.hud.enabled.desc": "在游戏画面左上角显示托管状态与模拟遥测数据。",
   "perfHud.enabled": "性能叠层",
-  "perfHud.enabled.desc": "右上角固定调试文字：过渡耗时、资源预热、帧尖峰。可在「快捷键」页重新绑定切换热键。",
+  "perfHud.enabled.desc": "纯文字显示性能、对局和回放诊断。默认 Shift+F3 换页，也可通过 /debug 切换。",
   "perfHud.traceToFile": "写入性能 trace 文件",
   "perfHud.traceToFile.desc": "将过渡与帧尖峰以 CSV 追加到 mod_data/KitLib/perf-trace.log。",
   "cardBrowser.perfLogging": "卡牌浏览器/侧栏切换性能日志",

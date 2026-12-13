@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using KitLib.Abstractions.Host;
-using KitLib.RunInventory;
+using KitLib.Commands;
 
 namespace KitLib.Mcp.Tools;
 
@@ -65,7 +65,7 @@ internal sealed class DevAddCardTool : IMcpTool {
             upgradeLevels = System.Math.Max(0, upgradeNode.GetValue<int>());
         }
 
-        var result = await RunInventoryBridge.TryAddCard(new KitLibAddCardRequest(
+        var result = await CardCommandHandler.Execute(new KitLibAddCardRequest(
             cardId, pile, duration, upgradeLevels));
         if (!result.Ok)
             return DevCardMcpHelper.Fail(result.Error ?? "Add card failed.");

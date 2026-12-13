@@ -288,7 +288,7 @@
   "ai.hud.enabled": "In-game AI HUD",
   "ai.hud.enabled.desc": "Show AI hosting status and sim telemetry at the top-left of the game screen.",
   "perfHud.enabled": "Performance overlay",
-  "perfHud.enabled.desc": "Fixed top-right debug text for transitions, warmup, and frame spikes. Rebind the toggle hotkey on the Hotkeys page.",
+  "perfHud.enabled.desc": "Text-only performance, run and replay diagnostics. Shift+F3 switches pages with the default binding. Use /debug for more options.",
   "perfHud.traceToFile": "Write perf trace to file",
   "perfHud.traceToFile.desc": "Append CSV lines to mod_data/KitLib/perf-trace.log when transitions or frame spikes are logged.",
   "cardBrowser.perfLogging": "Card browser / rail switch perf logging",

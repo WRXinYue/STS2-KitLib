@@ -91,6 +91,7 @@ internal static class McpBridge {
         Tools.Register(new DevStartTestRunTool());
         Tools.Register(new DevListCardsTool());
         Tools.Register(new DevAddCardTool());
+        Tools.Register(new DevCommandTool());
         Tools.Register(new DevRemoveCardTool());
         Tools.Register(new DevAddRelicTool());
         Tools.Register(new DevHoverTool());

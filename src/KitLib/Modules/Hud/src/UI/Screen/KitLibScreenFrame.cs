@@ -118,6 +118,7 @@ internal static class KitLibScreenFrame {
                 EnsureStamp(holder);
             }
 
+            if (Settings.SettingsStore.Current.MinimalHud) SetWrapShown(false, animated: false);
             BindViewport();
             ThemeManager.OnThemeChanged -= ApplyTheme;
             ThemeManager.OnThemeChanged += ApplyTheme;

@@ -570,8 +570,8 @@ internal static partial class DevPanelUI {
         KitLibScreenFrame.RemoveWrapListener(ApplyWrapState);
         DetachRailInset();
         KitLibScreenFrame.SetLeftBand(0f);
-        // The frame is a permanent decoration: restore it so the next scene starts with a full edge.
-        KitLibScreenFrame.SetWrapShown(true, animated: false);
+        // Reset the temporary toggle to the saved HUD preference on scene changes.
+        KitLibScreenFrame.SetWrapShown(!KitLib.Settings.SettingsStore.Current.MinimalHud, animated: false);
         _railGlobalUi = null;
         _railSlide?.Stop();
         _railSlide = null;

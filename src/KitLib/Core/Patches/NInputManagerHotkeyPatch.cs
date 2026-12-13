@@ -41,6 +41,9 @@ internal static class NInputManagerProcessFkbInputPatch {
 
 file static class NInputManagerHotkeyPatchHelper {
     internal static bool TryHandleKitLibHotkey(NInputManager instance, InputEvent inputEvent) {
+        // Leave text input to Godot's focused LineEdit without synthesizing game actions.
+        if (inputEvent is InputEventKey && KitLib.Host.KitLibPanelHotkeyOps.PaletteOpen?.Invoke() == true)
+            return true;
         if (inputEvent is not InputEventKey { Pressed: true, Echo: false })
             return false;
 

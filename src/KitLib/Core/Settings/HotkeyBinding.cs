@@ -105,7 +105,8 @@ public sealed class HotkeyBinding {
         if (IsOfficialDevConsoleKey(candidate))
             return "hotkeys.conflict.devConsole";
 
-        if (OfficialGameInput.UsesOfficialReservedFunctionKey(candidate))
+        if (OfficialGameInput.UsesOfficialReservedFunctionKey(candidate)
+            && !(actionId == HotkeyActionId.TogglePerfHud && candidate.Keycode == Key.F3))
             return "hotkeys.conflict.functionKey";
 
         if (OfficialGameInput.UsesPlayerKeyboardShortcut(candidate.Keycode)) {
