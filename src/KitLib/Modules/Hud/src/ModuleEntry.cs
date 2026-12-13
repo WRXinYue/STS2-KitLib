@@ -85,6 +85,7 @@ public static class ModuleEntry {
 
     static void TryWireDevPanelHotkeys() {
         try {
+            KitLibPanelHotkeyOps.PaletteOpen = () => CommandPalette.IsOpen;
             KitLibPanelHotkeyOps.TryHandleHotkey = (keyObj, viewportObj) =>
                 KitLibPanelHotkeys.TryHandleAll((InputEvent)keyObj, (Viewport)viewportObj);
             KitLibHost.NotifyHotkeySettingsChanged = DevPanelUI.RefreshPeekTabHotkeyHint;

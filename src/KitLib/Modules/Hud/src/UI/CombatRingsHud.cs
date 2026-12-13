@@ -282,7 +282,7 @@ internal static partial class CombatRingsHud {
 
         float inset = BandInsetRight * KitLibScreenFrame.WrapT;
         // Slide the whole strip in from beyond the right edge; at 0 the band sits fully off screen.
-        float slide = (BandWidth + inset) * (1f - _bandSlideT);
+        float slide = (BandWidth + inset) * (1f - _bandSlideT * KitLibScreenFrame.WrapT);
         // Ride both edges so the strip keeps the band's exact width: the VBoxContainer truncates the
         // fractional cross-axis slack, which left the band's right edge a pixel short of the screen edge.
         _strip.OffsetLeft = -(BandWidth + inset) + slide;

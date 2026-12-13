@@ -286,7 +286,7 @@ internal static class MainMenuRailHost {
         CaptureInsets(mainMenu);
         // A panel opening is a deliberate request for the rail, so it overrides an earlier Ctrl+B
         // retract; an already-open panel leaves the manual choice alone.
-        if (show && !_wantPresence)
+        if (show && !_wantPresence && !KitLib.Settings.SettingsStore.Current.MinimalHud)
             KitLibScreenFrame.SetWrapShown(true, animated: true);
 
         SetPresence(show, animated: true);
@@ -837,8 +837,8 @@ internal static class MainMenuRailHost {
 
         _inMultiplayerFlow = false;
         KitLibScreenFrame.SetLeftBand(0f);
-        // The frame is a permanent decoration: restore it so the next scene starts with a full edge.
-        KitLibScreenFrame.SetWrapShown(true, animated: false);
+        // Reset the temporary toggle to the saved HUD preference on scene changes.
+        KitLibScreenFrame.SetWrapShown(!KitLib.Settings.SettingsStore.Current.MinimalHud, animated: false);
 
         if (_root != null && GodotObject.IsInstanceValid(_root)) {
             _root.GetParent()?.RemoveChild(_root);

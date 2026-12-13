@@ -36,7 +36,7 @@ internal static class HotkeyDefaults {
         HotkeyBinding.Of(Key.T, ctrl: true, shift: true);
 
     internal static readonly HotkeyBinding TogglePerfHud =
-        HotkeyBinding.Of(Key.P, ctrl: true, shift: true);
+        HotkeyBinding.Of(Key.F3);
 
     internal static HotkeyBinding For(string actionId) => actionId switch {
         HotkeyActionId.OpenModPanel => OpenModPanel.Clone(),

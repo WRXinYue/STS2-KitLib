@@ -62,6 +62,7 @@ internal static class McpToolCatalog {
             SearchHint: "start test run seed"),
         ["dev_list_cards"] = new("List cards", ReadOnlyHint: true, IdempotentHint: true,
             SearchHint: "list card ids library"),
+        ["dev_command"] = new("KitLib command", DestructiveHint: true, SearchHint: "KitLib card intent preview"),
         ["dev_add_card"] = new("Add card", SearchHint: "add card deck"),
         ["dev_remove_card"] = new("Remove card", DestructiveHint: true,
             SearchHint: "remove card deck"),

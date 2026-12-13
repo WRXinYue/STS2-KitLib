@@ -8,6 +8,7 @@ internal static class KitLibPanelHotkeys {
         if (@event is not InputEventKey key || !key.Pressed || key.Echo)
             return false;
 
+        if (KitLib.UI.CommandPalette.TryOpen(key, viewport)) return true;
         if (DevPanelHotkeys.TryHandle(key, viewport))
             return true;
         if (QuickSlHotkeys.TryHandle(key, viewport))

@@ -33,6 +33,14 @@ KitLib 同时面向 mod 开发者与普通玩家。开发者可以开测试局�
 
 ## 开发工具
 
+开启开发面板与快捷键后，按 `/` 或 `Ctrl/⌘ + K` 搜索中英文命令。用方向键选择，Tab 补全，Enter 执行，Esc 返回。输入 `/help` 查看示例。
+
+- `F3` 切换纯文字诊断，`Shift + F3` 在性能与回放详情间换页。macOS 可用 `Fn + F3` 或 `/debug detail`。保留现有自定义键位。
+- `/ui minimal` 默认收起边框、通知岛、侧栏与战斗环，`/ui restore` 恢复。用 `Ctrl+B` 临时切换。
+- `/replay` 在主菜单打开录像选择器。回放时可用 `/replay pause`、`/replay speed` 和 `/replay step`。
+- `/cards` 和 `/intent` 打开完整编辑器。`/add card BASH --draw --count 2 --upgrade` 预览并确认添加两张升级卡。支持当前语言的卡名和中文参数，如 `/add card 痛击 --手牌`。默认临时加入手牌，`--deck` 或 `--permanent` 会影响整局牌组。批量添加逐张执行，中断时已加入的牌会保留。
+- 完整 MCP 新增 `dev_command`，支持 `/help`、`/cards`、`/intent` 和 `/add card`。加牌默认只预览，执行需传确切 ID 和 `confirm: true`。原有 `dev_add_card` 保留原参数与默认值。
+
 - **标题画面（Dev Mode）** — 新建测试 / 指定种子 / AutoSlay、读取存档或反馈 ZIP（不覆盖正式存档）、伪联机主机、解锁全部进度、日志
 - **回放** — 官方 `.mcr` 与录制的整局 `.replay`（房间时间线、倍速 / 单步，默认保留最新 5 份）
 - **局内侧栏** — 卡牌、遗物、敌人、能力、药水、事件、房间浏览器，以及命令、作弊、预设、敌方意图、钩子、存读档、日志、设置

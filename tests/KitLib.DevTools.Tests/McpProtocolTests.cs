@@ -133,7 +133,12 @@ public sealed class McpProtocolTests {
 
     [Fact]
     public void Catalog_MetadataCoversEveryTool() {
-        Assert.Equal(27, McpToolCatalog.MetadataCount);
+        Assert.Equal(28, McpToolCatalog.MetadataCount);
+        Assert.False(McpToolCatalog.IsCore("dev_command"));
+        var schema = new JsonObject();
+        McpToolCatalog.Enrich(schema, "dev_command");
+        Assert.True(schema["annotations"]!["destructiveHint"]!.GetValue<bool>());
+        Assert.Null(schema["annotations"]!["readOnlyHint"]);
         foreach (var name in McpToolCatalog.CoreToolNames)
             Assert.True(McpToolCatalog.IsCore(name));
     }

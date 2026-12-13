@@ -33,6 +33,14 @@ Main-menu mod list and per-mod settings. Complements the official mod manager; i
 
 ## Dev Tools
 
+With the developer panel and hotkeys enabled, press `/` or `Ctrl/⌘ + K`. Search in English or Chinese, navigate with the arrows, complete with Tab, select with Enter and cancel with Esc. Type `/help` for examples.
+
+- `F3` toggles text diagnostics. Use `Shift + F3` to switch pages, or `/debug detail` on keyboards with reserved function keys. Custom bindings stay in place.
+- `/ui minimal` starts scenes with the frame, notification island, rail and combat rings hidden. Use `/ui restore` to restore them or `Ctrl+B` for a temporary toggle.
+- `/replay` opens the file picker on the main menu. During playback use `/replay pause`, `/replay speed` or `/replay step`.
+- `/cards` and `/intent` open the editors. Try `/add card BASH --draw --count 2 --upgrade`. Review before confirming. Use an ID or localized title. Adds default to temporary hand cards. `--deck` or `--permanent` affects the run deck. A failed batch keeps cards already added.
+- The full MCP endpoint exposes `dev_command` for `/help`, `/cards`, `/intent` and `/add card`. Adds default to preview. To execute, supply the exact ID and `confirm: true`. Existing `dev_add_card` arguments and defaults are unchanged.
+
 - **Title screen (Dev Mode)** — new test / seed / AutoSlay, load a save or a feedback ZIP (without overwriting the live slot), pseudo co-op host, unlock all progress, logs
 - **Replay** — official `.mcr` and recorded full runs (`.replay`: room timeline, speed / step, keeps the newest 5)
 - **In-run rail** — card, relic, enemy, power, potion, event and room browsers, plus commands, cheats, presets, enemy intents, hooks, save/load, logs, settings
