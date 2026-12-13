@@ -47,7 +47,7 @@ public static class KitLibHost {
         KitLib.User.ModuleEntry.Initialize();
         if (!Sts2RuntimeProfile.AllowHighRiskModules) {
             KitLog.Info(
-                $"Module {ModuleIds.Cheat} skipped — unsupported STS2 version " +
+                $"Module {ModuleIds.Cheat} skipped — unverified STS2 version " +
                 $"{Sts2RuntimeProfile.RawVersion ?? "?"}.");
             return;
         }

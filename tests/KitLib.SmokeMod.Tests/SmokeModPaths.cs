@@ -3,7 +3,7 @@ namespace KitLib.SmokeMod.Tests;
 internal static class SmokeModPaths {
     static string Profile => Environment.GetEnvironmentVariable("STS2_PROFILE") ?? "beta";
 
-    static string CompatTarget => System.Xml.Linq.XDocument
+    internal static string CompatTarget => System.Xml.Linq.XDocument
         .Load(Path.Combine(RepoRoot, "eng", "Sts2Refs.props"))
         .Descendants(Profile == "stable" ? "KitLibSts2RefsStableVersion" : "KitLibSts2RefsBetaVersion").Single().Value;
 
