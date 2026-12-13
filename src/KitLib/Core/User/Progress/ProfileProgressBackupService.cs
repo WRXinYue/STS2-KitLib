@@ -173,18 +173,29 @@ internal static class ProfileProgressBackupService {
                 return ProgressRestoreResult.MissingProgress;
 
             var bytes = File.ReadAllBytes(sourcePath);
+            var latest = manager.GetLatestSchemaVersion<SerializableProgress>();
+            var identity = ProgressFileSwap.ReadIdentity(bytes, latest);
+            if (identity == null)
+                return ProgressRestoreResult.LoadFailed;
             var parsed = SaveManager.FromJson<SerializableProgress>(System.Text.Encoding.UTF8.GetString(bytes));
-            if (!parsed.Success || parsed.SaveData is not { } save || save.SchemaVersion <= 0
-                || save.SchemaVersion > manager.GetLatestSchemaVersion<SerializableProgress>()
-                || string.IsNullOrWhiteSpace(save.UniqueId) || save.CharStats == null)
+            if (parsed.Status != ReadSaveStatus.Success || parsed.SaveData is not { } save
+                || save.UniqueId != identity || save.CharStats == null)
                 return ProgressRestoreResult.LoadFailed;
 
             var target = ResolveProfileScopedPath(profileId, "saves/progress.save");
             if (!File.Exists(target))
                 return ProgressRestoreResult.MissingProgress;
 
-            var result = ProgressFileSwap.Restore(target, bytes,
-                () => manager.CurrentProfileId == profileId && manager.InitProgressData().Success);
+            var result = ProgressFileSwap.Restore(target, bytes, expected => {
+                if (manager.CurrentProfileId != profileId)
+                    return false;
+                var expectedId = ProgressFileSwap.ReadIdentity(expected, latest);
+                if (expectedId == null)
+                    return false;
+                var loaded = manager.InitProgressData();
+                return loaded.Status is ReadSaveStatus.Success or ReadSaveStatus.MigrationRequired
+                       && loaded.SaveData?.UniqueId == expectedId && manager.Progress.UniqueId == expectedId;
+            });
             if (result != ProgressRestoreResult.Success)
                 KitLog.Warn("ModChangeGuard", $"Restore failed ({result}). Retained the pre-restore copy beside {target}.");
             return result;

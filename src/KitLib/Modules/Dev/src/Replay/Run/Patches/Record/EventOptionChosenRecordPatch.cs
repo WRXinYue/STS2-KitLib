@@ -1,27 +1,34 @@
 using HarmonyLib;
-using KitLib.Replay.Utils;
 using MegaCrit.Sts2.Core.Events;
 
 namespace KitLib.Replay.Patches;
 
 using KitLib.Replay;
 using KitLib.Replay.Commands;
-using KitLib.Replay.Patches.Record;
 
-/// <summary>
-/// Harmony prefix on EventOption.Chosen that logs to the dev console whenever
-/// an event option's action is executed, including its title and text key.
-/// </summary>
+/// <summary>Resolve the actual chosen option after the synchronizer has finished waiting for prior choices.</summary>
 [HarmonyPatch(typeof(EventOption), nameof(EventOption.Chosen))]
 public static class EventOptionChosenRecordPatch {
     [HarmonyPrefix]
     public static void Prefix(EventOption __instance) {
-        int? idx = EventSelectionPatch.PendingIndex;
-        EventSelectionPatch.PendingIndex = null;
         try {
+            var idx = -1;
+            if (!__instance.IsProceed) {
+                var options = ReplayState.LocalEvent(ReplayState.ActiveEventSynchronizer)?.CurrentOptions;
+                if (options == null)
+                    return;
+                for (int i = 0; i < options.Count; i++) {
+                    if (ReferenceEquals(options[i], __instance)) {
+                        idx = i;
+                        break;
+                    }
+                }
+                if (idx < 0)
+                    return;
+            }
             string textKey = __instance.TextKey;
             PlayerActionBuffer.RecordVerboseOnly($"[EventOption] Chosen — textKey='{textKey}' index={idx}");
-            var cmd = new ChooseEventOptionCommand(idx ?? -1) { Comment = textKey };
+            var cmd = new ChooseEventOptionCommand(idx) { Comment = textKey };
             PlayerActionBuffer.RecordMinimalOnly(cmd.ToLogString());
         }
         catch (Exception ex) {

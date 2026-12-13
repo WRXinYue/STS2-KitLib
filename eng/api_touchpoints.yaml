@@ -309,13 +309,6 @@ touchpoints:
       - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Replay/EventOptionReplayPatch.cs
       - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Replay/StartingBonusReplayPatch.cs
 
-  - id: EventSynchronizer.ChooseLocalOption
-    type: EventSynchronizer
-    member: ChooseLocalOption
-    kind: method
-    sources:
-      - src/KitLib/Modules/Dev/src/Replay/Run/Patches/Record/EventSelectionPatch.cs
-
   - id: Glory.GetUnlockedAncients
     type: Glory
     member: GetUnlockedAncients

@@ -794,7 +794,6 @@ public static class ReplayDispatcher {
         DeckRemovalState.PendingRemoval = false;
         ShopPurchaseState.IsPurchasing = false;
         ShopPurchaseState.PendingLabel = null;
-        EventSelectionPatch.PendingIndex = null;
         SimpleGridContext.Pending = false;
         HandCardSelectRecordPatch.SuppressNext = false;
 
