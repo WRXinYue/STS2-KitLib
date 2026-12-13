@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../../src/KitLib/Core/RuntimePatchPolicy.cs" Link="RuntimePatchPolicy.cs" />
   </ItemGroup>
 
   <ItemGroup>
