@@ -23,7 +23,16 @@ def request(url, *, method="GET", data=None, headers=None, retry=False, timeout=
                 return res.read(), res.headers
         except urllib.error.HTTPError as exc:
             status = exc.code
-            transient = status in (408, 429, 500, 502, 503, 504)
+            # Some public Steam pages briefly point back to the exact same URL.
+            # Retry our original read only. Never follow a new location or replay a write.
+            same_page = (
+                status == 302
+                and method == "GET"
+                and not headers
+                and url.startswith("https://steamcommunity.com/sharedfiles/filedetails/changelog/")
+                and exc.headers.get("Location") == url
+            )
+            transient = same_page or status in (408, 429, 500, 502, 503, 504)
             exc.close()
         except (OSError, TimeoutError):
             status = "transport"

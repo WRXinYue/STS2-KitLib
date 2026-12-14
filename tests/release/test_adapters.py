@@ -93,6 +93,14 @@ class Adapters(unittest.TestCase):
         files = dict(mod_files=[dict(id="567", versions_count=1)])
         api.side_effect = [page, files, dict(versions=[dict(version="1.1.0")])]
         nexus.preflight(self.meta)
+        team["mod"]["game"]["name"] = "Slay The Spire II"
+        api.side_effect = [page, files, dict(versions=[dict(version="1.1.0")])]
+        nexus.preflight(self.meta)
+        team["mod"]["game"]["name"] = "Slay the Spire"
+        api.side_effect = [page]
+        with self.assertRaises(ReleaseError):
+            nexus.preflight(self.meta)
+        team["mod"]["game"]["name"] = "Slay The Spire II"
         api.side_effect = [page, files, dict(versions=[dict(version=TAG)])]
         with self.assertRaises(ReleaseError):
             nexus.preflight(self.meta)
@@ -129,6 +137,7 @@ class Adapters(unittest.TestCase):
         row = dict(result=1, publishedfileid="781", consumer_app_id=steam.STS2_STEAM_APP_ID, creator="456", title="KitLib")
         fetch.return_value = dict(response=dict(publishedfiledetails=[row]))
         steam.preflight(self.meta)
+        request.assert_called_with("https://steamcommunity.com/sharedfiles/filedetails/changelog/781", retry=True)
         row["creator"] = "111"
         with self.assertRaises(ReleaseError):
             steam.preflight(self.meta)
@@ -177,6 +186,17 @@ class Adapters(unittest.TestCase):
             self.assertNotIn("sensitive", str(exc.exception))
             self.assertNotIn("private", str(exc.exception))
             self.assertEqual(attempts, opener.return_value.open.call_count)
+
+    @patch.object(http.time, "sleep")
+    @patch.object(http.urllib.request, "build_opener")
+    def test_steam_history_self_redirect_only_retries_the_original_read(self, opener, sleep):
+        url = "https://steamcommunity.com/sharedfiles/filedetails/changelog/781"
+        for method, target, count in [("GET", url, 3), ("POST", url, 1), ("GET", url + "?other", 1)]:
+            opener.reset_mock()
+            opener.return_value.open.side_effect = http.urllib.error.HTTPError(url, 302, "", {"Location": target}, None)
+            with self.assertRaises(ReleaseError):
+                http.request(url, method=method, retry=True)
+            self.assertEqual(count, opener.return_value.open.call_count)
 
     @patch.object(nexus, "env_values", return_value={"NEXUS_API_KEY": "sample-only"})
     def test_nexus_secret_not_exported(self, values):

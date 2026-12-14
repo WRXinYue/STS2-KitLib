@@ -77,7 +77,7 @@ def environment():
 
 
 def visible_versions(item):
-    html = request(f"https://steamcommunity.com/sharedfiles/filedetails/changelog/{item}?l=english", retry=True)[0].decode()
+    html = request(f"https://steamcommunity.com/sharedfiles/filedetails/changelog/{item}", retry=True)[0].decode()
     return re.findall(rf'<p id="\d+">\s*<b>\s*v({VERSION})\s*</b>', html)
 
 
