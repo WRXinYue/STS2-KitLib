@@ -42,7 +42,7 @@ from lib.mod_uploader_paths import (  # noqa: E402
 _RELEASES_API = "https://api.github.com/repos/megacrit/sts2-mod-uploader/releases/latest"
 _RELEASE_DOWNLOAD = "https://github.com/megacrit/sts2-mod-uploader/releases/download/{tag}/{asset}"
 _HTTP_TIMEOUT = 60
-_KNOWN_TAGS = ("v0.2.0", "v0.1.0")
+_KNOWN_TAGS = ("v0.4.0", "v0.3.0", "v0.2.0", "v0.1.0")
 
 
 def _request(url: str) -> urllib.request.Request:
