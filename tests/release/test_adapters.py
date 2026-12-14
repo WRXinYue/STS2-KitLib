@@ -137,7 +137,11 @@ class Adapters(unittest.TestCase):
         row = dict(result=1, publishedfileid="781", consumer_app_id=steam.STS2_STEAM_APP_ID, creator="456", title="KitLib")
         fetch.return_value = dict(response=dict(publishedfiledetails=[row]))
         steam.preflight(self.meta)
-        request.assert_called_with("https://steamcommunity.com/sharedfiles/filedetails/changelog/781", retry=True)
+        request.assert_called_with(
+            "https://steamcommunity.com/sharedfiles/filedetails/changelog/781",
+            headers={"User-Agent": "KitLib release engineering"},
+            retry=True,
+        )
         row["creator"] = "111"
         with self.assertRaises(ReleaseError):
             steam.preflight(self.meta)
@@ -191,11 +195,17 @@ class Adapters(unittest.TestCase):
     @patch.object(http.urllib.request, "build_opener")
     def test_steam_history_self_redirect_only_retries_the_original_read(self, opener, sleep):
         url = "https://steamcommunity.com/sharedfiles/filedetails/changelog/781"
-        for method, target, count in [("GET", url, 3), ("POST", url, 1), ("GET", url + "?other", 1)]:
+        cases = [
+            ("GET", url, {"User-Agent": "KitLib release engineering"}, 3),
+            ("GET", url, {"Authorization": "Bearer secret"}, 1),
+            ("POST", url, None, 1),
+            ("GET", url + "?other", None, 1),
+        ]
+        for method, target, headers, count in cases:
             opener.reset_mock()
             opener.return_value.open.side_effect = http.urllib.error.HTTPError(url, 302, "", {"Location": target}, None)
             with self.assertRaises(ReleaseError):
-                http.request(url, method=method, retry=True)
+                http.request(url, method=method, headers=headers, retry=True)
             self.assertEqual(count, opener.return_value.open.call_count)
 
     @patch.object(nexus, "env_values", return_value={"NEXUS_API_KEY": "sample-only"})

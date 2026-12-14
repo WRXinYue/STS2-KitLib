@@ -28,7 +28,7 @@ def request(url, *, method="GET", data=None, headers=None, retry=False, timeout=
             same_page = (
                 status == 302
                 and method == "GET"
-                and not headers
+                and not any(k.lower() in ("authorization", "apikey", "cookie") for k in (headers or {}))
                 and url.startswith("https://steamcommunity.com/sharedfiles/filedetails/changelog/")
                 and exc.headers.get("Location") == url
             )
